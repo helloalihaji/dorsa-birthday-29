@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>کارت دعوت QR تولد ۲۹ سالگی درسا 🎄</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.25rem;
+      padding: 1.5rem;
+      background: #0b1914;
+      font-family: 'Vazirmatn', sans-serif;
+      color: #fbf6eb;
+    }
+    .card {
+      width: 100%;
+      max-width: 390px;
+      padding: 2rem 1.6rem;
+      border-radius: 26px;
+      border: 2px solid #e5c178;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(184, 51, 73, 0.25), transparent 50%),
+        linear-gradient(165deg, #10261e 0%, #0b1914 100%);
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    }
+    .tag {
+      display: inline-block;
+      font-size: 0.78rem;
+      color: #f6dfaa;
+      border: 1px solid rgba(229, 193, 120, 0.45);
+      border-radius: 999px;
+      padding: 0.3rem 0.9rem;
+      margin-bottom: 0.9rem;
+    }
+    h1 { margin: 0 0 0.5rem; font-size: 1.65rem; font-weight: 800; }
+    p { margin: 0 0 1.25rem; font-size: 0.92rem; line-height: 1.75; color: #d5cdbc; }
+    .qr-box {
+      display: inline-block;
+      padding: 14px;
+      border-radius: 18px;
+      background: #ffffff;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+      margin-bottom: 1rem;
+    }
+    .qr-box img { display: block; width: 200px; height: 200px; }
+    .url {
+      direction: ltr;
+      font-size: 0.78rem;
+      color: #e5c178;
+      word-break: break-all;
+    }
+    .print-btn {
+      padding: 0.75rem 1.6rem;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #f3d592, #c8963e);
+      color: #161108;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    @media print {
+      body { background: #ffffff; }
+      .print-btn { display: none; }
+      .card { box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="tag">🎄 ۱۶ دسامبر ۲۰۲۶ · ایروان · ۱۹۹۷ ✨</div>
+    <h1>تولدت مبارک درسا جان!</h1>
+    <p>
+      دوربین آیفونت رو روی این کد بگیر تا نقشه مخفی ماجراجویی ۲۹ سالگی‌مون توی ایروان باز بشه! 🗺️🎁🍷
+    </p>
+    <div class="qr-box">
+      <img
+        src="https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=10&color=0b1914&bgcolor=ffffff&data=https%3A%2F%2Fhelloalihaji.github.io%2Fdorsa-birthday-29%2F"
+        alt="QR Code نقشه تولد درسا"
+      />
+    </div>
+    <div class="url">helloalihaji.github.io/dorsa-birthday-29</div>
+  </div>
+  <button class="print-btn" onclick="window.print()">🖨️ چاپ یا ذخیره PDF کارت تولد</button>
+</body>
+</html>

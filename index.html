@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="theme-color" content="#0b1914" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="تولد درسا ✨" />
+  <title>ماجراجویی تولد ۲۹ سالگی درسا · ایروان ✨</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Intro Welcome Splash -->
+  <section id="intro-screen" class="intro-screen" aria-label="خوش‌آمدگویی تولد درسا">
+    <div class="intro-card">
+      <div class="intro-badge">✨ ۱۶ دسامبر ۲۰۲۶ · ایروان · ۱۹۹۷ ✨</div>
+      <div class="intro-crown" aria-hidden="true">🎄</div>
+      <h1 class="intro-title">تولدت مبارک درسا جان!</h1>
+      <p class="intro-subtitle">
+        امروز روزِ توئه؛ یک نقشه مه‌آلود و پر از رمز و راز توی قلب کریسمسی ایروان برات چیدم —
+        از هات‌چاکلت و عکاسی تا <strong>خرید آزادِ هرچی دلت خواست</strong> و شام و واین شبونه!
+      </p>
+
+      <div class="intro-pills">
+        <span>🗺️ ۶ ایستگاه مخفی</span>
+        <span>🎁 کارت اسکرچ طلایی</span>
+        <span>🍷 فینال عاشقانه</span>
+      </div>
+
+      <button id="start-quest-btn" class="btn-gold btn-large" type="button">
+        <span>شروع گنج‌یابی تولد ۲۹ سالگی</span>
+        <span class="btn-arrow" aria-hidden="true">←</span>
+      </button>
+
+      <p class="intro-footnote">هر ایستگاه با حل یک معمای کوتاه و بامزه روی نقشه ظاهر میشه ✨</p>
+    </div>
+  </section>
+
+  <!-- Main App Shell -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Top Floating HUD -->
+    <header class="top-hud">
+      <div class="hud-brand">
+        <div class="hud-title-row">
+          <span class="hud-emblem" aria-hidden="true">🎄</span>
+          <div>
+            <div class="hud-title">تولد ۲۹ سالگی درسا</div>
+            <div class="hud-sub" id="hud-subtitle">ایستگاه ۱ از ۶ در انتظار کشف...</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="stars-btn" class="hud-pill" type="button" aria-label="پیشرفت ایستگاه‌ها">
+          <span>⭐</span>
+          <span id="stars-count">۰ / ۶</span>
+        </button>
+        <button id="gps-btn" class="hud-icon-btn" type="button" title="لوکیشن زنده ما" aria-label="نمایش لوکیشن زنده">
+          📍
+        </button>
+        <button id="snow-toggle-btn" class="hud-icon-btn" type="button" title="برف کریسمسی" aria-label="تغییر وضعیت برف">
+          ❄️
+        </button>
+      </div>
+    </header>
+
+    <!-- Interactive Yerevan Map -->
+    <main class="map-wrap">
+      <div id="yerevan-map" class="yerevan-map" role="region" aria-label="نقشه گنج‌یابی تولد درسا در ایروان"></div>
+
+      <!-- Subtle Fog / Vignette Overlay -->
+      <div class="map-vignette" aria-hidden="true"></div>
+
+      <!-- Progress Stepper Pills Floating Over Map -->
+      <nav class="step-strip" id="step-strip" aria-label="مسیر ایستگاه‌ها"></nav>
+    </main>
+
+    <!-- Bottom Interactive Quest Card -->
+    <section id="quest-sheet" class="quest-sheet" aria-live="polite">
+      <div class="sheet-handle-row" id="sheet-toggle">
+        <div class="sheet-handle"></div>
+      </div>
+      <div class="sheet-content" id="sheet-content"></div>
+    </section>
+  </div>
+
+  <!-- Golden Scratch Card Modal -->
+  <div id="scratch-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="scratch-title">
+    <div class="modal-card scratch-modal-card">
+      <button class="modal-close" id="close-scratch-btn" type="button" aria-label="بستن">✕</button>
+      <div class="modal-eyebrow">🎁 هدیه ویژه ایستگاه خرید</div>
+      <h2 id="scratch-title" class="modal-title">کارت طلایی تولد درسا</h2>
+      <p class="modal-desc">با انگشتت روی فویل طلایی بکش تا جایزه این ایستگاه رو کشف کنی!</p>
+
+      <div class="scratch-stage">
+        <div class="scratch-underlay">
+          <div class="voucher-tag">DORSA · 29TH BIRTHDAY VIP PASS</div>
+          <div class="voucher-headline">خرید آزاد هرچی دلت خواست! ✨</div>
+          <p class="voucher-copy">
+            چه از <strong>ArinSkin</strong>، چه <strong>Rouge</strong> یا <strong>Sirun Ankyun</strong> —
+            هر محصول K-Beauty یا آرایشی که چشمت رو گرفت، بی‌چون‌وچرا مهمونِ منی! ❤️
+          </p>
+        </div>
+        <canvas id="scratch-canvas" class="scratch-canvas"></canvas>
+      </div>
+
+      <div id="scratch-status" class="scratch-status">با انگشتت بخراش... ✨</div>
+      <button id="scratch-done-btn" class="btn-gold hidden" type="button">جایزه رو گرفتم! ادامه مسیر ←</button>
+    </div>
+  </div>
+
+  <!-- Final Love Letter Modal -->
+  <div id="finale-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="finale-title">
+    <div class="modal-card finale-card">
+      <button class="modal-close" id="close-finale-btn" type="button" aria-label="بستن">✕</button>
+      <div class="finale-wax" aria-hidden="true">❤️</div>
+      <div class="modal-eyebrow">۱۶ دسامبر ۲۰۲۶ · فینال خیابان واین</div>
+      <h2 id="finale-title" class="modal-title">درسا جان، ۲۹ سالگیت مبارک!</h2>
+      <div class="finale-letter">
+        <p>
+          مرسی که بهترین همسفرِ زندگی من توی این شهر قشنگ و برفی هستی.
+          امیدوارم ۲۹ سالگیت پر از نور، خنده‌های از ته دل، پوستِ همیشه درخشانِ Glass Skin،
+          سفرهای تازه و شب‌های گرم کنار هم باشه.
+        </p>
+        <p>
+          حالا گوشی رو بذار کنار، لیوان واین رو بیار بالا و بزنیم به سلامتیِ قشنگ‌ترین متولدِ ۱۹۹۷ دنیا! 🍷🎄✨
+        </p>
+      </div>
+      <div class="finale-stats" id="finale-stats"></div>
+      <div class="finale-actions">
+        <button id="celebrate-again-btn" class="btn-gold" type="button">جشن کانفتی دوباره! 🎉</button>
+        <button id="reset-quest-btn" class="btn-ghost" type="button">شروع مجدد بازی (برای تست)</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="./stops.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
