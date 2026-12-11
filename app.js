@@ -32,6 +32,7 @@
     stage: document.getElementById("stage-container"),
     vaultBtn: document.getElementById("vault-btn"),
     vaultRank: document.getElementById("vault-rank"),
+    topCompassBtn: document.getElementById("top-compass-btn"),
     soundBtn: document.getElementById("sound-btn"),
     snowBtn: document.getElementById("snow-btn"),
     sealOverlay: document.getElementById("seal-overlay"),
@@ -199,9 +200,15 @@
     return { cls: "cold", heat: "❄️ هنوز کمی دوره، ادامه بده!", dir, angle };
   }
 
+  function syncTopCompassBtn() {
+    if (!els.topCompassBtn) return;
+    els.topCompassBtn.classList.toggle("hidden", !compassNeedsPermission);
+  }
+
   function updateCompassAndHeat() {
     const stop = getStop(derived.currentChapter);
-    if (!stop || derived.phase !== "clues") {
+    const activeClue = stop?.clues?.[ui.viewedClueIndex];
+    if (!stop || derived.phase !== "clues" || activeClue?.type === "taxi") {
       delete document.body.dataset.heat;
       return;
     }
@@ -237,13 +244,13 @@
         if (res === "granted") {
           compassNeedsPermission = false;
           attachCompassListener();
-          renderStage();
         }
       } catch {}
     } else {
       compassNeedsPermission = false;
       attachCompassListener();
     }
+    syncTopCompassBtn();
   }
 
   function ensureRadarStarted() {
@@ -317,6 +324,15 @@
     document.getElementById("secret-code-input")?.addEventListener("keydown", (e) => { if (e.key === "Enter") run(); });
   }
 
+  const MYSTERY_WAIT_COPY = {
+    1: { icon: "🕯️", title: "زمان داره برمی‌گرده به ۱۹۳۶...", sub: "مهرِ قدیمیِ پاکت در حال شکستنه ✨" },
+    2: { icon: "❄️", title: "نگهبانِ برنزی تو رو دید...", sub: "دروازه‌ی رازِ دوم داره باز میشه ✨" },
+    3: { icon: "🗝️", title: "سیگنالِ زیرِ زمین تایید شد...", sub: "قفلِ مخفی در حال باز شدنه ✨" },
+    4: { icon: "🎄", title: "چراغ‌های دهکده روشن شدن...", sub: "نفس عمیق بکش... جادو داره شروع میشه ✨" },
+    5: { icon: "🌟", title: "بلندترین ستاره‌ی شهر درخشید...", sub: "رازِ پنجم تا لحظاتی دیگه رو میشه ✨" },
+    6: { icon: "❤️", title: "ضربانِ آخرین رازِ امشب...", sub: "آماده‌ای برای قشنگ‌ترین لحظه‌ی ۲۹ سالگی؟ 🕯️" },
+  };
+
   function renderHud() {
     els.stampsCount.textContent = `${toFa(derived.completedChapters.length)} / ${toFa(STOPS.length)}`;
     els.chapterDots.innerHTML = STOPS.map((s) => {
@@ -331,21 +347,24 @@
       delete document.body.dataset.heat;
       els.stage.innerHTML = `
         <article class="center-stage">
-          <div class="radar-pulse" style="margin-bottom:1.3rem;">🕯️</div>
-          <h2 class="reveal-hero-title" style="margin-bottom:0.55rem;">آماده باش...</h2>
+          <div class="radar-pulse" id="secret-tap-zone" style="margin-bottom:1.4rem;">🕯️</div>
+          <h2 class="reveal-hero-title" style="margin-bottom:0.55rem;">جادوی امشب داره بیدار میشه...</h2>
           <p class="reveal-hero-story">پاکتِ اول تا لحظاتی دیگه باز میشه ✨</p>
-          <div style="margin-top:1.2rem;width:100%;">
-            <button class="intermission-key-btn" id="toggle-code-btn" type="button">${ui.codeBoxOpen ? "بستن ✕" : "🔑"}</button>
-            ${ui.codeBoxOpen ? `
-              <div class="code-row" style="margin-top:0.75rem;">
+          ${ui.codeBoxOpen ? `
+            <div style="margin-top:1.2rem;width:100%;max-width:280px;">
+              <div class="code-row">
                 <input id="secret-code-input" class="code-input" type="tel" inputmode="numeric" enterkeyhint="done" maxlength="4" placeholder="••••" autocomplete="off" />
                 <button id="submit-code-btn" class="btn-gold" style="width:auto;padding:0.72rem 1.15rem;" type="button">باز کن</button>
               </div>
               <div id="code-err" class="code-err"></div>
-            ` : ""}
-          </div>
+            </div>
+          ` : ""}
         </article>
       `;
+      let taps = 0;
+      document.getElementById("secret-tap-zone")?.addEventListener("click", () => {
+        if (++taps >= 3) { ui.codeBoxOpen = !ui.codeBoxOpen; renderStage(); }
+      });
       bindOfflineCodeBox();
       return;
     }
@@ -365,19 +384,35 @@
       const cInfo = thermalInfo(stop);
       document.body.dataset.heat = cInfo.cls;
 
+      const isTaxiClue = clue.type === "taxi";
       let nextBtnHtml = "";
       if (!isLastOpen) {
-        nextBtnHtml = `<button class="btn-gold btn-hero" id="next-clue-btn" type="button">سرنخ بعدی ←</button>`;
+        const lbl = clue.nextLabel || "سرنخ بعدی ←";
+        nextBtnHtml = `<button class="btn-gold btn-hero" id="next-clue-btn" type="button">${lbl}</button>`;
       } else if (allCluesOpen) {
         nextBtnHtml = `<button class="btn-gold btn-hero" id="arrived-btn" type="button">رسیدیم! 🔑</button>`;
       } else {
         nextBtnHtml = `<div class="time-pill" style="margin:0 auto;">✨ سرنخ بعدی به‌زودی...</div>`;
       }
 
-      els.stage.innerHTML = `
-        <article class="center-stage">
-          <div class="stage-kicker">${stop.mysteryTitle} · ${clue.label} از ${toFa(total)}</div>
-          <div class="clue-segs-mini">${segs}</div>
+      let centerBodyHtml = "";
+      if (isTaxiClue) {
+        delete document.body.dataset.heat;
+        const yGoUrl = clue.yandexCoords
+          ? `https://3.redirect.app.yandex.net/route?end-lat=${clue.yandexCoords[0]}&end-lon=${clue.yandexCoords[1]}&appmetrica_tracking_id=1178268795219780156`
+          : `https://yandex.com/maps/?text=${encodeURIComponent(clue.yandexQuery)}`;
+        centerBodyHtml = `
+          <div class="taxi-emblem">🚕</div>
+          <p class="big-clue-text" style="margin-bottom:1.1rem;">${rich(clue.text)}</p>
+          <div class="yandex-copy-box">
+            <span id="yandex-query-text" class="yandex-code">${clue.yandexQuery}</span>
+            <button id="copy-yandex-btn" class="copy-chip" type="button">📋 کپی</button>
+          </div>
+          <a class="btn-ghost yandex-link-btn" href="${yGoUrl}" target="_blank" rel="noopener">🚕 باز کردن مستقیم در Yandex Go</a>
+        `;
+      } else {
+        document.body.dataset.heat = cInfo.cls;
+        centerBodyHtml = `
           <div class="compass-big">
             <div id="compass-arrow" class="compass-big-arrow" style="transform:rotate(${Math.round(cInfo.angle)}deg)">
               <svg viewBox="0 0 24 24" width="46" height="46" fill="none">
@@ -387,8 +422,15 @@
           </div>
           <div id="compass-heat" class="heat-headline">${cInfo.heat}</div>
           <div id="compass-dir" class="heat-dir">${cInfo.dir}</div>
-          ${compassNeedsPermission ? `<button id="compass-perm-btn" class="compass-perm-btn" style="margin:-0.75rem 0 1.1rem;" type="button">🧭 فعال‌سازی چرخش قطب‌نما</button>` : ""}
           <p class="big-clue-text">${rich(clue.text)}</p>
+        `;
+      }
+
+      els.stage.innerHTML = `
+        <article class="center-stage">
+          <div class="stage-kicker">${stop.mysteryTitle} · ${clue.label} از ${toFa(total)}</div>
+          <div class="clue-segs-mini">${segs}</div>
+          ${centerBodyHtml}
           <div class="bottom-dock">
             <div class="nav-controls ${isFirst || (!allCluesOpen && isLastOpen) ? "single" : ""}">
               ${isFirst ? "" : `<button class="btn-ghost" id="prev-clue-btn" type="button">→ قبلی</button>`}
@@ -398,7 +440,13 @@
         </article>
       `;
 
-      document.getElementById("compass-perm-btn")?.addEventListener("click", requestCompassPermission);
+      document.getElementById("copy-yandex-btn")?.addEventListener("click", async (e) => {
+        try { await navigator.clipboard.writeText(clue.yandexQuery); } catch {}
+        SoundFX.taskCheck();
+        e.currentTarget.textContent = "✅ کپی شد!";
+        setTimeout(() => { if (e.currentTarget) e.currentTarget.textContent = "📋 کپی"; }, 2200);
+      });
+
       document.getElementById("prev-clue-btn")?.addEventListener("click", () => {
         ui.viewedClueIndex = Math.max(0, ui.viewedClueIndex - 1);
         saveUi();
@@ -424,37 +472,26 @@
 
     if (derived.phase === "waiting_arrival") {
       delete document.body.dataset.heat;
+      const m = MYSTERY_WAIT_COPY[stop.id] || { icon: "✨", title: "در حال گشودنِ راز...", sub: "چند لحظه صبر کن ✨" };
       els.stage.innerHTML = `
         <article class="center-stage">
-          <div class="radar-pulse" style="margin-bottom:1.25rem;">🔑</div>
-          <h2 class="reveal-hero-title" style="margin-bottom:0.45rem;">منتظر تایید علی...</h2>
-          <p class="reveal-hero-story">مهرِ ${stop.mysteryTitle} الان می‌شکنه ✨</p>
-          <div class="stack-btns" style="width:100%;max-width:300px;margin-top:0.5rem;">
-            <button class="btn-ghost" id="reping-btn" type="button">🔔 ارسال مجدد</button>
-            <button class="btn-ghost" id="back-clues-btn" type="button">→ برگشت به سرنخ</button>
-          </div>
-          <div style="margin-top:1rem;width:100%;max-width:300px;">
-            <button class="intermission-key-btn" id="toggle-code-btn" type="button">${ui.codeBoxOpen ? "بستن ✕" : "🔑 کد آفلاین"}</button>
-            ${ui.codeBoxOpen ? `
-              <div class="code-row" style="margin-top:0.65rem;">
+          <div class="radar-pulse" id="secret-tap-zone" style="margin-bottom:1.5rem;">${m.icon}</div>
+          <h2 class="reveal-hero-title" style="margin-bottom:0.55rem;">${m.title}</h2>
+          <p class="reveal-hero-story">${m.sub}</p>
+          ${ui.codeBoxOpen ? `
+            <div style="margin-top:1.2rem;width:100%;max-width:280px;">
+              <div class="code-row">
                 <input id="secret-code-input" class="code-input" type="tel" inputmode="numeric" enterkeyhint="done" maxlength="4" placeholder="••••" autocomplete="off" />
                 <button id="submit-code-btn" class="btn-gold" style="width:auto;padding:0.72rem 1.15rem;" type="button">باز کن</button>
               </div>
               <div id="code-err" class="code-err"></div>
-            ` : ""}
-          </div>
+            </div>
+          ` : ""}
         </article>
       `;
-      document.getElementById("reping-btn")?.addEventListener("click", (e) => {
-        if (Date.now() < arrivedCooldownUntil) return;
-        arrivedCooldownUntil = Date.now() + 5000;
-        engine.send({ sender: "player", type: "arrived", chapter: stop.id });
-        e.currentTarget.textContent = "✅ فرستاده شد!";
-      });
-      document.getElementById("back-clues-btn")?.addEventListener("click", () => {
-        engine.send({ sender: "player", type: "back_to_clues", chapter: stop.id });
-        derived.phase = "clues";
-        renderStage();
+      let taps = 0;
+      document.getElementById("secret-tap-zone")?.addEventListener("click", () => {
+        if (++taps >= 3) { ui.codeBoxOpen = !ui.codeBoxOpen; renderStage(); }
       });
       bindOfflineCodeBox();
       return;
@@ -744,7 +781,7 @@
       saveUi();
       if (!isHydration && age <= 600) {
         SoundFX.whisper();
-        showToast("💌", "پیام مخفی از علی", next.lastWhisper.text);
+        showToast("✨", "یک نجوا توی برف...", next.lastWhisper.text);
       }
     }
 
@@ -805,6 +842,7 @@
     renderHud(); renderStage();
   });
   els.vaultBtn.addEventListener("click", openVaultModal);
+  els.topCompassBtn?.addEventListener("click", requestCompassPermission);
   els.syncPill.addEventListener("click", () => engine.resyncHard());
   els.soundBtn.addEventListener("click", () => {
     ui.soundMuted = !ui.soundMuted; saveUi();
@@ -820,6 +858,7 @@
 
   els.soundBtn.textContent = ui.soundMuted ? "🔇" : "🔊";
   els.soundBtn.classList.toggle("active", !ui.soundMuted);
+  syncTopCompassBtn();
   startSnow();
   engine.start();
 })();
