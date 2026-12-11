@@ -396,13 +396,13 @@ button, a, [role="button"] {
 }
 
 .quest-card {
-  background: var(--bg-card);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-  border: 1px solid var(--border-gold);
-  border-radius: 26px;
-  padding: 1.4rem 1.25rem 1.3rem;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 245, 220, 0.12);
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: none;
+  border-radius: 0;
+  padding: 0.35rem 0.15rem 0.75rem;
+  box-shadow: none;
   animation: cardIn 280ms var(--ease-out);
 }
 
@@ -781,4 +781,203 @@ button, a, [role="button"] {
   .btn-gold:hover { filter: brightness(1.06); }
   .btn-berry:hover { filter: brightness(1.08); }
   .btn-ghost:hover { background: rgba(229, 193, 120, 0.14); }
+}
+
+/* V3 Polish: 44px Touch Targets, RTL Fixes, Checklist, Riddle, Chill Card & Wax Seal */
+html, body { overflow-x: clip; }
+.intro-screen { align-items: flex-start; }
+.intro-card { margin: auto; }
+.rank-pill { min-width: 0; }
+.rank-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hud-icon-btn { min-width: 44px; min-height: 44px; width: 44px; height: 44px; }
+.hud-pill { min-height: 44px; }
+.modal-close { min-width: 44px; min-height: 44px; width: 44px; height: 44px; display: grid; place-items: center; }
+.modal-close:active { transform: scale(0.94); }
+.modal-eyebrow { padding-inline: 2.8rem; }
+.xp-fill { background: linear-gradient(270deg, #c63b53, #e5c178, #f7e1ad); }
+.xp-right-meta { display: inline-flex; align-items: center; gap: 0.45rem; }
+.sync-pill {
+  border: 1px solid rgba(76, 195, 138, 0.35);
+  background: rgba(57, 160, 110, 0.14);
+  color: #a8f0ca;
+  border-radius: 999px;
+  padding: 0.12rem 0.5rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.sync-pill.syncing { border-color: rgba(229, 193, 120, 0.45); background: rgba(229, 193, 120, 0.14); color: var(--gold-bright); }
+.sync-pill.offline { border-color: rgba(248, 113, 113, 0.45); background: rgba(248, 113, 113, 0.14); color: #fecaca; }
+.code-input { text-indent: 0.3em; }
+.reveal-en { unicode-bidi: isolate; }
+.vault-note { margin: 0; font-size: 0.78rem; color: var(--ivory-muted); }
+
+/* In-Card Thermal Radar Button */
+.radar-inline-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 0.75rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: 13px;
+  border: 1px solid rgba(229, 193, 120, 0.25);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ivory-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.radar-inline-btn.active { border-color: var(--gold-bright); color: var(--gold-bright); background: rgba(229, 193, 120, 0.12); }
+
+/* Interactive Mission Checklist */
+.checklist-wrap { margin-bottom: 0.8rem; }
+.section-mini-title { font-size: 0.76rem; font-weight: 800; color: var(--gold-bright); margin-bottom: 0.45rem; display: flex; justify-content: space-between; }
+.task-btn {
+  width: 100%;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  text-align: right;
+  padding: 0.62rem 0.8rem;
+  margin-bottom: 0.42rem;
+  border-radius: 13px;
+  border: 1px solid rgba(229, 193, 120, 0.22);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ivory);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: transform 110ms var(--ease-out), background 160ms ease, border-color 160ms ease;
+}
+.task-btn:active { transform: scale(0.98); }
+.task-btn.done {
+  border-color: rgba(76, 195, 138, 0.45);
+  background: rgba(57, 160, 110, 0.16);
+  color: #cff7e2;
+}
+.task-check {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--gold);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+.task-btn.done .task-check { background: #39a06e; border-color: #6ee7b7; color: #051b11; }
+
+/* Bonus Mini-Riddle */
+.riddle-panel {
+  border: 1px solid rgba(229, 193, 120, 0.24);
+  border-radius: 15px;
+  background: rgba(184, 51, 73, 0.08);
+  padding: 0.75rem 0.85rem;
+  margin-bottom: 0.8rem;
+}
+.riddle-panel summary {
+  cursor: pointer;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--gold-bright);
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.riddle-panel summary::-webkit-details-marker { display: none; }
+.riddle-q { margin: 0.65rem 0 0.55rem; font-size: 0.86rem; line-height: 1.65; }
+.riddle-opt {
+  width: 100%;
+  min-height: 44px;
+  text-align: right;
+  padding: 0.6rem 0.8rem;
+  margin-bottom: 0.4rem;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(16, 37, 29, 0.85);
+  color: var(--ivory);
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+.riddle-opt:active { transform: scale(0.98); }
+.riddle-opt.wrong { animation: wiggle 240ms ease; border-color: #f87171; }
+.riddle-win { font-size: 0.84rem; font-weight: 700; color: #a8f0ca; margin-top: 0.4rem; }
+@keyframes wiggle { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+
+/* Cozy Chill Footer (Awaiting Ali's Next Chapter Permission) */
+.chill-footer {
+  margin-top: 0.75rem;
+  padding: 0.95rem 0.9rem;
+  border-radius: 18px;
+  border: 1px dashed rgba(229, 193, 120, 0.34);
+  background: linear-gradient(155deg, rgba(229, 193, 120, 0.08), rgba(16, 37, 29, 0.75));
+  text-align: center;
+}
+.chill-title { font-size: 0.9rem; font-weight: 800; color: var(--gold-bright); margin-bottom: 0.35rem; }
+.chill-desc { margin: 0 0 0.7rem; font-size: 0.82rem; line-height: 1.7; color: var(--ivory-muted); }
+
+/* Wax-Seal Break Overlay */
+.seal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 92;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  background: rgba(5, 13, 10, 0.45);
+}
+.seal-crest { position: relative; width: 96px; height: 96px; display: grid; place-items: center; }
+.seal-half {
+  position: absolute;
+  top: 0;
+  width: 48px;
+  height: 96px;
+  background: radial-gradient(circle at 35% 35%, #e24e67, #8b182c);
+  border: 2px solid var(--gold-bright);
+  transition: transform 460ms var(--ease-out), opacity 460ms ease;
+}
+.seal-half.left { left: 0; border-radius: 96px 0 0 96px; border-right: none; }
+.seal-half.right { right: 0; border-radius: 0 96px 96px 0; border-left: none; }
+.seal-emblem { position: relative; z-index: 2; font-size: 2rem; transition: transform 350ms ease, opacity 350ms ease; }
+.seal-overlay.cracked .seal-half.left { transform: translateX(-42px) rotate(-22deg) scale(0.84); opacity: 0; }
+.seal-overlay.cracked .seal-half.right { transform: translateX(42px) rotate(22deg) scale(0.84); opacity: 0; }
+.seal-overlay.cracked .seal-emblem { transform: scale(1.65); opacity: 0; }
+
+/* Blow-Out Candle & Time Capsule Finale */
+.candle-stage { text-align: center; padding: 0.9rem 0.4rem 0.6rem; }
+.candle-wrap { position: relative; width: 90px; height: 120px; margin: 0 auto 0.8rem; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.candle-flame {
+  width: 24px; height: 36px; border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+  background: radial-gradient(circle at 50% 70%, #fffbe6 0%, #ffcf56 48%, #f97316 88%, transparent 100%);
+  box-shadow: 0 0 28px rgba(255, 196, 70, 0.85), 0 0 55px rgba(249, 115, 22, 0.45);
+  animation: flicker 1.1s ease-in-out infinite alternate;
+  transition: transform 350ms ease, opacity 350ms ease;
+}
+.candle-flame.out { opacity: 0; transform: scale(0.2) translateY(-10px); animation: none; }
+.candle-wick { width: 3px; height: 10px; background: #2c241d; border-radius: 2px; }
+.candle-body { width: 34px; height: 68px; border-radius: 8px 8px 4px 4px; background: linear-gradient(90deg, #f3e4c6, #fff8ea 50%, #dec495); border: 1px solid rgba(229, 193, 120, 0.6); }
+@keyframes flicker {
+  0% { transform: scale(1) rotate(-2deg); }
+  50% { transform: scale(1.06, 0.96) rotate(2deg); }
+  100% { transform: scale(0.97, 1.05) rotate(-1deg); }
+}
+.capsule-input {
+  width: 100%; min-height: 84px; padding: 0.75rem 0.85rem; margin: 0.65rem 0;
+  border-radius: 14px; border: 1px solid var(--border-gold);
+  background: rgba(8, 19, 15, 0.85); color: var(--ivory); line-height: 1.7; resize: vertical;
+}
+.capsule-sealed {
+  padding: 0.85rem; border-radius: 14px; border: 1px solid rgba(76, 195, 138, 0.45);
+  background: rgba(57, 160, 110, 0.14); color: #cff7e2; font-size: 0.86rem; line-height: 1.7; margin-bottom: 0.8rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .radar-pulse, .riddle-opt.wrong, .candle-flame { animation: none !important; }
+  .seal-half, .seal-emblem { transition-duration: 140ms !important; }
 }

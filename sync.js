@@ -1,0 +1,242 @@
+/* Shared 4-Layer iOS-Resilient GM-Authoritative Sync Engine (ntfy.sh) */
+window.DorsaSync = (function () {
+  "use strict";
+
+  const CHANNEL = window.DORSA_CHANNEL;
+  const STOPS = window.DORSA_STOPS || [];
+
+  function stopById(id) {
+    return STOPS.find((s) => s.id === Number(id));
+  }
+
+  function deriveState(events, offlineOverrides) {
+    let startIdx = 0;
+    let resetId = "epoch0";
+    for (let i = 0; i < events.length; i++) {
+      const m = events[i].msg;
+      if (m && m.sender === "gm" && m.type === "reset_game") {
+        startIdx = i + 1;
+        resetId = events[i].id;
+      }
+    }
+
+    const st = {
+      resetId,
+      currentChapter: 0,
+      phase: "waiting_start", // waiting_start | clues | waiting_arrival | revealed
+      unlockedClueIndex: 0,
+      completedChapters: [],
+      scratchUnlocked: false,
+      finaleUnlocked: false,
+      pendingArrivalChapter: null,
+      pendingArrivalAt: 0,
+      lastWhisper: null,
+    };
+
+    const applyMsg = (m, envTime, envId) => {
+      if (!m || !m.type) return;
+      const ch = Number(m.chapter || m.stopId || 0);
+      const stop = ch ? stopById(ch) : null;
+
+      if (m.sender === "gm") {
+        if (m.type === "start_chapter" && stop) {
+          if (st.completedChapters.includes(ch) && !m.force) return;
+          st.currentChapter = ch;
+          st.phase = "clues";
+          st.unlockedClueIndex = m.clueMode === "step" ? 0 : stop.clues.length - 1;
+          st.pendingArrivalChapter = null;
+        } else if (m.type === "unlock_clue" && stop && st.currentChapter === ch) {
+          const idx = Number(m.clueIndex);
+          st.unlockedClueIndex = Math.max(
+            st.unlockedClueIndex,
+            Math.min(isNaN(idx) ? st.unlockedClueIndex + 1 : idx, stop.clues.length - 1)
+          );
+        } else if (m.type === "approve_arrival" && stop) {
+          if (!st.completedChapters.includes(ch)) st.completedChapters.push(ch);
+          st.completedChapters.sort((a, b) => a - b);
+          st.currentChapter = ch;
+          st.phase = "revealed";
+          st.unlockedClueIndex = stop.clues.length - 1;
+          if (st.pendingArrivalChapter === ch) st.pendingArrivalChapter = null;
+        } else if (m.type === "unlock_scratch") {
+          st.scratchUnlocked = true;
+        } else if (m.type === "unlock_finale") {
+          st.finaleUnlocked = true;
+        } else if (m.type === "whisper" && m.text) {
+          st.lastWhisper = { id: envId, text: m.text, time: envTime || Math.floor(Date.now() / 1000) };
+        }
+      } else if (m.sender === "player") {
+        if (m.type === "arrived" && stop && !st.completedChapters.includes(ch)) {
+          st.pendingArrivalChapter = ch;
+          st.pendingArrivalAt = envTime || Math.floor(Date.now() / 1000);
+          if (st.currentChapter === ch && st.phase === "clues") {
+            st.phase = "waiting_arrival";
+          }
+        } else if (m.type === "back_to_clues" && stop && st.currentChapter === ch && st.phase === "waiting_arrival") {
+          st.phase = "clues";
+        }
+      }
+    };
+
+    for (let i = startIdx; i < events.length; i++) {
+      applyMsg(events[i].msg, events[i].time, events[i].id);
+    }
+
+    const validOverrides = (offlineOverrides || []).filter((o) => o.resetId === resetId);
+    for (const ov of validOverrides) {
+      applyMsg(ov.msg, ov.time || 0, ov.id || "offline");
+    }
+
+    return st;
+  }
+
+  function createEngine(opts) {
+    const eventMap = new Map();
+    let lastEventId = null;
+    let sse = null;
+    let lastSseAt = 0;
+    let pollTimer = null;
+    let wakeDebounce = null;
+    let hydrated = false;
+    let status = "connecting";
+
+    function notifyStatus(s) {
+      status = s;
+      if (opts.onStatus) opts.onStatus(s);
+    }
+
+    function emit(isHydration) {
+      const ordered = Array.from(eventMap.values());
+      if (opts.onEvents) opts.onEvents(ordered, isHydration);
+    }
+
+    function ingestEnvelope(env) {
+      if (!env || env.event !== "message" || !env.id || !env.message) return false;
+      if (eventMap.has(env.id)) return false;
+      try {
+        const msg = JSON.parse(env.message);
+        eventMap.set(env.id, { id: env.id, time: env.time || 0, msg });
+        lastEventId = env.id;
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    async function pollNow(fullCatchUp) {
+      if (!navigator.onLine) {
+        notifyStatus("offline");
+        return false;
+      }
+      const since = fullCatchUp || !lastEventId ? "12h" : lastEventId;
+      const url = `https://ntfy.sh/${CHANNEL}/json?poll=1&since=${encodeURIComponent(since)}&_t=${Date.now()}`;
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const text = await res.text();
+        let changed = false;
+        if (text && text.trim()) {
+          for (const line of text.trim().split("\n")) {
+            try {
+              if (ingestEnvelope(JSON.parse(line))) changed = true;
+            } catch {}
+          }
+        }
+        notifyStatus("online");
+        if (!hydrated) {
+          hydrated = true;
+          emit(true);
+        } else if (changed) {
+          emit(false);
+        }
+        return true;
+      } catch {
+        notifyStatus(navigator.onLine ? "syncing" : "offline");
+        return false;
+      }
+    }
+
+    function connectSse() {
+      if (sse) {
+        try { sse.close(); } catch {}
+        sse = null;
+      }
+      if (!navigator.onLine || document.visibilityState === "hidden") return;
+      const since = lastEventId || "12h";
+      try {
+        sse = new EventSource(`https://ntfy.sh/${CHANNEL}/sse?since=${encodeURIComponent(since)}`);
+        sse.onopen = () => {
+          lastSseAt = Date.now();
+          notifyStatus("online");
+        };
+        sse.addEventListener("keepalive", () => { lastSseAt = Date.now(); });
+        sse.onmessage = (evt) => {
+          lastSseAt = Date.now();
+          try {
+            if (ingestEnvelope(JSON.parse(evt.data))) emit(false);
+          } catch {}
+        };
+        sse.onerror = () => {
+          notifyStatus(navigator.onLine ? "syncing" : "offline");
+        };
+      } catch {}
+    }
+
+    function scheduleLoop() {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(() => {
+        if (document.visibilityState !== "visible" || !navigator.onLine) return;
+        const stale = Date.now() - lastSseAt > 65000;
+        pollNow(false);
+        if (stale) connectSse();
+      }, 9000);
+    }
+
+    function resyncHard() {
+      clearTimeout(wakeDebounce);
+      wakeDebounce = setTimeout(async () => {
+        if (document.visibilityState === "hidden") return;
+        notifyStatus("syncing");
+        await pollNow(false);
+        connectSse();
+      }, 250);
+    }
+
+    async function send(payload) {
+      const body = JSON.stringify(Object.assign({ v: 3, ts: Date.now() }, payload));
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const res = await fetch(`https://ntfy.sh/${CHANNEL}`, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=UTF-8" },
+            body,
+          });
+          if (res.ok) {
+            await pollNow(false);
+            return { ok: true };
+          }
+          if (res.status === 429) return { ok: false, status: 429 };
+        } catch {}
+        await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
+      }
+      return { ok: false, status: 0 };
+    }
+
+    async function start() {
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") resyncHard();
+      });
+      window.addEventListener("pageshow", resyncHard);
+      window.addEventListener("focus", resyncHard);
+      window.addEventListener("online", resyncHard);
+      window.addEventListener("offline", () => notifyStatus("offline"));
+      await pollNow(true);
+      connectSse();
+      scheduleLoop();
+    }
+
+    return { start, send, resyncHard, pollNow, getStatus: () => status };
+  }
+
+  return { deriveState, createEngine };
+})();
