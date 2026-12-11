@@ -26,16 +26,12 @@
     intro: document.getElementById("intro-screen"),
     app: document.getElementById("app-shell"),
     startBtn: document.getElementById("start-quest-btn"),
-    rankLvl: document.getElementById("rank-lvl"),
-    rankTitle: document.getElementById("rank-title"),
     stampsCount: document.getElementById("stamps-count"),
-    chapterInd: document.getElementById("chapter-indicator"),
     syncPill: document.getElementById("sync-pill"),
-    xpLabel: document.getElementById("xp-label"),
-    xpFill: document.getElementById("xp-fill"),
     chapterDots: document.getElementById("chapter-dots"),
     stage: document.getElementById("stage-container"),
     vaultBtn: document.getElementById("vault-btn"),
+    vaultRank: document.getElementById("vault-rank"),
     soundBtn: document.getElementById("sound-btn"),
     snowBtn: document.getElementById("snow-btn"),
     sealOverlay: document.getElementById("seal-overlay"),
@@ -322,30 +318,11 @@
   }
 
   function renderHud() {
-    const xp = computeTotalXp(derived);
-    const rank = getRank(xp);
-    const pct = Math.max(5, Math.min(100, Math.round((xp / 1850) * 100)));
-    els.rankLvl.textContent = `سطح ${toFa(rank.level)}`;
-    els.rankTitle.textContent = rank.title;
     els.stampsCount.textContent = `${toFa(derived.completedChapters.length)} / ${toFa(STOPS.length)}`;
-    els.xpLabel.textContent = `${toFa(xp)} XP`;
-    els.xpFill.style.width = `${pct}%`;
-
-    const cur = getStop(derived.currentChapter);
-    if (!cur || derived.phase === "waiting_start") {
-      els.chapterInd.textContent = "در انتظار فرمان شروع علی... 🔒";
-    } else if (derived.phase === "revealed") {
-      els.chapterInd.textContent = `فصل ${toFa(cur.id)} از ${toFa(STOPS.length)} · کشف شد! ✨`;
-    } else {
-      els.chapterInd.textContent = `فصل ${toFa(cur.id)} از ${toFa(STOPS.length)} · مکان ناشناس 🔒`;
-    }
-
     els.chapterDots.innerHTML = STOPS.map((s) => {
       const done = derived.completedChapters.includes(s.id);
       const isCur = s.id === derived.currentChapter;
-      const cls = ["chap-dot", done ? "done" : "", isCur ? "current" : ""].filter(Boolean).join(" ");
-      const icon = done ? s.reveal.icon : isCur ? "🧭" : "🔒";
-      return `<div class="${cls}">${icon} ${toFa(s.id)}</div>`;
+      return `<div class="mini-dot ${done ? "done" : isCur ? "current" : ""}"></div>`;
     }).join("");
   }
 
@@ -353,15 +330,19 @@
     if (derived.currentChapter === 0 || derived.phase === "waiting_start") {
       delete document.body.dataset.heat;
       els.stage.innerHTML = `
-        <article class="quest-card">
-          <div class="radar-wait">
-            <div class="radar-pulse">🕯️</div>
-            <h2 class="wait-title">آماده برای شروع ماجراجویی؟</h2>
-            <p class="wait-desc">
-              پاکتِ اول مهروموم شده و قفله! همین که علی از روی گوشیش فرمانِ شروع رو بزنه،
-              اولین سرنخ روی صفحه ظاهر میشه ✨
-            </p>
-            ${renderOfflineCodeBox("یا کد ۴ رقمی شروع فصل ۱ از علی")}
+        <article class="center-stage">
+          <div class="radar-pulse" style="margin-bottom:1.3rem;">🕯️</div>
+          <h2 class="reveal-hero-title" style="margin-bottom:0.55rem;">آماده باش...</h2>
+          <p class="reveal-hero-story">پاکتِ اول تا لحظاتی دیگه باز میشه ✨</p>
+          <div style="margin-top:1.2rem;width:100%;">
+            <button class="intermission-key-btn" id="toggle-code-btn" type="button">${ui.codeBoxOpen ? "بستن ✕" : "🔑"}</button>
+            ${ui.codeBoxOpen ? `
+              <div class="code-row" style="margin-top:0.75rem;">
+                <input id="secret-code-input" class="code-input" type="tel" inputmode="numeric" enterkeyhint="done" maxlength="4" placeholder="••••" autocomplete="off" />
+                <button id="submit-code-btn" class="btn-gold" style="width:auto;padding:0.72rem 1.15rem;" type="button">باز کن</button>
+              </div>
+              <div id="code-err" class="code-err"></div>
+            ` : ""}
           </div>
         </article>
       `;
@@ -386,43 +367,33 @@
 
       let nextBtnHtml = "";
       if (!isLastOpen) {
-        nextBtnHtml = `<button class="btn-gold" id="next-clue-btn" type="button">سرنخ بعدی ←</button>`;
+        nextBtnHtml = `<button class="btn-gold btn-hero" id="next-clue-btn" type="button">سرنخ بعدی ←</button>`;
       } else if (allCluesOpen) {
-        nextBtnHtml = `<button class="btn-gold" id="arrived-btn" type="button">رسیدیم! درخواست تایید از علی 🔑</button>`;
+        nextBtnHtml = `<button class="btn-gold btn-hero" id="arrived-btn" type="button">رسیدیم! 🔑</button>`;
       } else {
-        nextBtnHtml = `<div class="chill-footer" style="margin:0;padding:0.75rem;"><div class="chill-title">✨ سرنخ بعدی به‌زودی باز میشه...</div></div>`;
+        nextBtnHtml = `<div class="time-pill" style="margin:0 auto;">✨ سرنخ بعدی به‌زودی...</div>`;
       }
 
       els.stage.innerHTML = `
-        <article class="quest-card">
-          <div class="card-eyebrow">
-            <span class="pill-gold">🔐 ${stop.mysteryTitle}</span>
-            <span class="clue-step-counter">سرنخ ${toFa(ui.viewedClueIndex + 1)} از ${toFa(total)}</span>
-          </div>
-          <div class="clue-progress-bars">${segs}</div>
-          <p class="mystery-teaser">${stop.mysteryTeaser}</p>
-          <div class="clue-hero">
-            <div class="clue-icon-circle">${clue.icon}</div>
-            <div class="clue-step-label">${clue.label}</div>
-            <p class="clue-text">${rich(clue.text)}</p>
-            <div class="compass-widget">
-              <div class="compass-dial">
-                <div id="compass-arrow" class="compass-arrow" style="transform:rotate(${Math.round(cInfo.angle)}deg)">
-                  <svg viewBox="0 0 24 24" width="26" height="26" fill="none">
-                    <path d="M12 2L18.5 20L12 16.2L5.5 20L12 2Z" fill="#f7e1ad" stroke="#161108" stroke-width="1"/>
-                  </svg>
-                </div>
-              </div>
-              <div class="compass-info">
-                <div id="compass-heat" class="compass-heat">${cInfo.heat}</div>
-                <div id="compass-dir" class="compass-dir">${cInfo.dir}</div>
-                ${compassNeedsPermission ? `<button id="compass-perm-btn" class="compass-perm-btn" type="button">🧭 فعال‌سازی چرخش زنده قطب‌نما</button>` : ""}
-              </div>
+        <article class="center-stage">
+          <div class="stage-kicker">${stop.mysteryTitle} · ${clue.label} از ${toFa(total)}</div>
+          <div class="clue-segs-mini">${segs}</div>
+          <div class="compass-big">
+            <div id="compass-arrow" class="compass-big-arrow" style="transform:rotate(${Math.round(cInfo.angle)}deg)">
+              <svg viewBox="0 0 24 24" width="46" height="46" fill="none">
+                <path d="M12 2L19 20.5L12 16.2L5 20.5L12 2Z" fill="#f7e1ad" stroke="#161108" stroke-width="1"/>
+              </svg>
             </div>
           </div>
-          <div class="nav-controls ${isFirst || (!allCluesOpen && isLastOpen) ? "single" : ""}">
-            ${isFirst ? "" : `<button class="btn-ghost" id="prev-clue-btn" type="button">→ قبلی</button>`}
-            ${nextBtnHtml}
+          <div id="compass-heat" class="heat-headline">${cInfo.heat}</div>
+          <div id="compass-dir" class="heat-dir">${cInfo.dir}</div>
+          ${compassNeedsPermission ? `<button id="compass-perm-btn" class="compass-perm-btn" style="margin:-0.75rem 0 1.1rem;" type="button">🧭 فعال‌سازی چرخش قطب‌نما</button>` : ""}
+          <p class="big-clue-text">${rich(clue.text)}</p>
+          <div class="bottom-dock">
+            <div class="nav-controls ${isFirst || (!allCluesOpen && isLastOpen) ? "single" : ""}">
+              ${isFirst ? "" : `<button class="btn-ghost" id="prev-clue-btn" type="button">→ قبلی</button>`}
+              ${nextBtnHtml}
+            </div>
           </div>
         </article>
       `;
@@ -454,19 +425,23 @@
     if (derived.phase === "waiting_arrival") {
       delete document.body.dataset.heat;
       els.stage.innerHTML = `
-        <article class="quest-card">
-          <div class="radar-wait">
-            <div class="radar-pulse">🔑</div>
-            <h2 class="wait-title">در انتظار تایید علی...</h2>
-            <p class="wait-desc">
-              پیام رسیدن تو برای گوشی علی فرستاده شد! همین که علی تایید کنه،
-              مهرِ <strong>${stop.mysteryTitle}</strong> می‌شکنه و رازِ این مکان باز میشه ✨
-            </p>
-            <div class="stack-btns">
-              <button class="btn-ghost" id="reping-btn" type="button">🔔 ارسال مجدد درخواست به علی</button>
-              <button class="btn-ghost" id="back-clues-btn" type="button">→ برگشت به سرنخ‌ها</button>
-            </div>
-            ${renderOfflineCodeBox("کد ۴ رقمی تایید از گوشی علی")}
+        <article class="center-stage">
+          <div class="radar-pulse" style="margin-bottom:1.25rem;">🔑</div>
+          <h2 class="reveal-hero-title" style="margin-bottom:0.45rem;">منتظر تایید علی...</h2>
+          <p class="reveal-hero-story">مهرِ ${stop.mysteryTitle} الان می‌شکنه ✨</p>
+          <div class="stack-btns" style="width:100%;max-width:300px;margin-top:0.5rem;">
+            <button class="btn-ghost" id="reping-btn" type="button">🔔 ارسال مجدد</button>
+            <button class="btn-ghost" id="back-clues-btn" type="button">→ برگشت به سرنخ</button>
+          </div>
+          <div style="margin-top:1rem;width:100%;max-width:300px;">
+            <button class="intermission-key-btn" id="toggle-code-btn" type="button">${ui.codeBoxOpen ? "بستن ✕" : "🔑 کد آفلاین"}</button>
+            ${ui.codeBoxOpen ? `
+              <div class="code-row" style="margin-top:0.65rem;">
+                <input id="secret-code-input" class="code-input" type="tel" inputmode="numeric" enterkeyhint="done" maxlength="4" placeholder="••••" autocomplete="off" />
+                <button id="submit-code-btn" class="btn-gold" style="width:auto;padding:0.72rem 1.15rem;" type="button">باز کن</button>
+              </div>
+              <div id="code-err" class="code-err"></div>
+            ` : ""}
           </div>
         </article>
       `;
@@ -474,7 +449,7 @@
         if (Date.now() < arrivedCooldownUntil) return;
         arrivedCooldownUntil = Date.now() + 5000;
         engine.send({ sender: "player", type: "arrived", chapter: stop.id });
-        e.currentTarget.textContent = "✅ دوباره برای علی فرستاده شد!";
+        e.currentTarget.textContent = "✅ فرستاده شد!";
       });
       document.getElementById("back-clues-btn")?.addEventListener("click", () => {
         engine.send({ sender: "player", type: "back_to_clues", chapter: stop.id });
@@ -492,28 +467,21 @@
 
     if (ui.intermissionForStop === stop.id && !isLastStop) {
       els.stage.innerHTML = `
-        <article class="quest-card">
-          <div class="intermission-screen">
-            <div class="intermission-glow">${r.icon}</div>
-            <div class="time-pill">⏱️ زمان پیشنهادی اینجا: ${r.suggestedTime}</div>
-            <h2 class="intermission-title">فعلاً لذت ببر درسا جان ✨</h2>
-            <p class="intermission-copy">
-              عجله نکن و از این لحظه و فضای قشنگِ <strong>${r.nameEn}</strong> لذت ببر —
-              مأموریت بعدی به‌زودی خودش شروع میشه!
-            </p>
-            <div class="intermission-actions">
-              <button class="btn-ghost" id="back-to-details-btn" type="button">→ برگشت به جزئیات و مأموریت‌های اینجا</button>
-              <button class="intermission-key-btn" id="toggle-code-btn" type="button" title="کد آفلاین">
-                ${ui.codeBoxOpen ? "بستن ✕" : "🔑"}
-              </button>
-              ${ui.codeBoxOpen ? `
-                <div class="code-row" style="width:100%;">
-                  <input id="secret-code-input" class="code-input" type="tel" inputmode="numeric" enterkeyhint="done" maxlength="4" placeholder="••••" autocomplete="off" />
-                  <button id="submit-code-btn" class="btn-gold" style="width:auto;padding:0.72rem 1.15rem;" type="button">باز کن</button>
-                </div>
-                <div id="code-err" class="code-err"></div>
-              ` : ""}
-            </div>
+        <article class="center-stage">
+          <div class="intermission-glow">${r.icon}</div>
+          <div class="time-pill">⏱️ ${r.suggestedTime}</div>
+          <h2 class="intermission-title">فعلاً لذت ببر ✨</h2>
+          <p class="intermission-copy">مأموریت بعدی به‌زودی شروع میشه</p>
+          <div class="intermission-actions">
+            <button class="btn-ghost" id="back-to-details-btn" type="button">→ جزئیات اینجا</button>
+            <button class="intermission-key-btn" id="toggle-code-btn" type="button" title="کد آفلاین">${ui.codeBoxOpen ? "✕" : "🔑"}</button>
+            ${ui.codeBoxOpen ? `
+              <div class="code-row" style="width:100%;">
+                <input id="secret-code-input" class="code-input" type="tel" inputmode="numeric" enterkeyhint="done" maxlength="4" placeholder="••••" autocomplete="off" />
+                <button id="submit-code-btn" class="btn-gold" style="width:auto;padding:0.72rem 1.15rem;" type="button">باز کن</button>
+              </div>
+              <div id="code-err" class="code-err"></div>
+            ` : ""}
           </div>
         </article>
       `;
@@ -561,21 +529,19 @@
       : (!derived.finaleUnlocked ? renderOfflineCodeBox("کد آفلاین") : "");
 
     els.stage.innerHTML = `
-      <article class="quest-card">
-        <div class="reveal-badge">✓ مهر شکسته شد · +${toFa(stop.xp)} XP</div>
-        <h2 class="reveal-title">${r.icon} ${r.titleFa}</h2>
-        <div class="reveal-en">${r.nameEn}</div>
-        <div class="time-pill">⏱️ زمان پیشنهادی: ${r.suggestedTime}</div>
-        <p class="reveal-story">${r.story}</p>
-        <div class="checklist-wrap">
-          <div class="section-mini-title"><span>🎯 مأموریت‌های این ایستگاه</span><span>${toFa(checked.length)} / ${toFa((r.tasks || []).length)}</span></div>
-          ${tasksHtml}
-        </div>
-        ${riddleHtml}
-        <div class="tip-box">${r.bonusTip}</div>
-        <div class="stack-btns">
-          ${specialGateHtml}
-          ${bottomBtnHtml}
+      <article class="center-stage">
+        <div class="reveal-hero-icon">${r.icon}</div>
+        <h2 class="reveal-hero-title">${r.titleFa}</h2>
+        <div class="reveal-hero-en">${r.nameEn}</div>
+        <div class="time-pill">⏱️ ${r.suggestedTime}</div>
+        <p class="reveal-hero-story">${r.story}</p>
+        <div class="reveal-wide">
+          <div class="checklist-wrap">${tasksHtml}</div>
+          ${riddleHtml}
+          <div class="stack-btns">
+            ${specialGateHtml}
+            ${bottomBtnHtml}
+          </div>
         </div>
       </article>
     `;
@@ -628,9 +594,12 @@
   }
 
   function openVaultModal() {
+    const xp = computeTotalXp(derived);
+    const rank = getRank(xp);
+    if (els.vaultRank) els.vaultRank.textContent = `سطح ${toFa(rank.level)} · ${rank.title} · ${toFa(xp)} XP`;
     els.vaultGrid.innerHTML = STOPS.map((s) => {
       const done = derived.completedChapters.includes(s.id);
-      return `<div class="vault-item ${done ? "unlocked" : ""}"><div class="vault-emoji">${done ? s.reveal.icon : "🔒"}</div><div class="vault-name">${done ? s.reveal.stampLabel : `پاکتِ ${toFa(s.id)} (مخفی)`}</div></div>`;
+      return `<div class="vault-item ${done ? "unlocked" : ""}"><div class="vault-emoji">${done ? s.reveal.icon : "🔒"}</div><div class="vault-name">${done ? s.reveal.stampLabel : `پاکتِ ${toFa(s.id)}`}</div></div>`;
     }).join("");
     els.vaultModal.classList.remove("hidden");
   }
@@ -821,8 +790,8 @@
 
   const engine = window.DorsaSync.createEngine({
     onStatus: (s) => {
-      els.syncPill.className = s === "online" ? "sync-pill" : s === "offline" ? "sync-pill offline" : "sync-pill syncing";
-      els.syncPill.textContent = s === "online" ? "● متصل" : s === "offline" ? "● آفلاین" : "● همگام‌سازی...";
+      els.syncPill.className = s === "online" ? "sync-dot" : s === "offline" ? "sync-dot offline" : "sync-dot syncing";
+      els.syncPill.title = s === "online" ? "متصل" : s === "offline" ? "آفلاین" : "در حال همگام‌سازی";
     },
     onEvents: (events, isHydration) => { serverEvents = events; recompute(isHydration); },
   });
