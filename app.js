@@ -13,9 +13,12 @@
   const ui = loadUi();
 
   let snowEnabled = true;
-  let radarActive = false;
+  let radarActive = true;
   let watchId = null;
   let userCoords = null;
+  let deviceHeading = null;
+  let compassNeedsPermission = typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function";
+  let compassListening = false;
   let toastTimer = null;
   let arrivedCooldownUntil = 0;
 
@@ -165,7 +168,7 @@
     toastTimer = setTimeout(() => els.whisperToast.classList.add("hidden"), 6500);
   }
 
-  /* Hot / Cold GPS Radar (ZERO Map, ZERO Spoiler!) */
+  /* Live Thermal Proximity + Real Compass Arrow (Default ON, ZERO Map!) */
   function haversineMeters(a1, o1, a2, o2) {
     const R = 6371000, rad = (d) => (d * Math.PI) / 180;
     const dLat = rad(a2 - a1), dLon = rad(o2 - o1);
@@ -173,41 +176,87 @@
     return Math.round(2 * R * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x)));
   }
 
-  function thermalText(stop) {
-    if (!radarActive) return "";
-    if (!userCoords) return { cls: "", text: "🧭 در حال حس کردن سیگنال..." };
+  function computeBearing(lat1, lon1, lat2, lon2) {
+    const rad = (d) => (d * Math.PI) / 180;
+    const deg = (r) => (r * 180) / Math.PI;
+    const y = Math.sin(rad(lon2 - lon1)) * Math.cos(rad(lat2));
+    const x = Math.cos(rad(lat1)) * Math.sin(rad(lat2)) - Math.sin(rad(lat1)) * Math.cos(rad(lat2)) * Math.cos(rad(lon2 - lon1));
+    return (deg(Math.atan2(y, x)) + 360) % 360;
+  }
+
+  function cardinalFa(b) {
+    const dirs = ["شمال", "شمالِ شرق", "شرق", "جنوبِ شرق", "جنوب", "جنوبِ غرب", "غرب", "شمالِ غرب"];
+    return dirs[Math.round(b / 45) % 8];
+  }
+
+  function thermalInfo(stop) {
+    if (!userCoords || !stop) return { cls: "cold", heat: "🧭 در حال قفل روی سیگنال...", dir: "چند لحظه صبر کن تا قطب‌نما روشن شه", angle: 0 };
     const m = haversineMeters(userCoords[0], userCoords[1], stop.coords[0], stop.coords[1]);
-    if (m < 85) return { cls: "hot", text: "💥 سوزان! دقیقاً همین‌جایی!" };
-    if (m < 230) return { cls: "warm", text: "🔥 داغ شدی! خیلی نزدیکی!" };
-    if (m < 550) return { cls: "mild", text: "🌬️ داره کم‌کم گرم میشه..." };
-    return { cls: "cold", text: "❄️ هنوز کمی دوره، ادامه بده!" };
+    const bearing = computeBearing(userCoords[0], userCoords[1], stop.coords[0], stop.coords[1]);
+    const angle = deviceHeading !== null ? (bearing - deviceHeading + 360) % 360 : bearing;
+    const dir = deviceHeading !== null
+      ? `فلشِ قطب‌نما رو دنبال کن (${cardinalFa(bearing)})`
+      : `به سمتِ ${cardinalFa(bearing)} حرکت کن`;
+    if (m < 85) return { cls: "hot", heat: "💥 سوزان! دقیقاً همین‌جایی!", dir, angle };
+    if (m < 230) return { cls: "warm", heat: "🔥 داغ شدی! خیلی نزدیکی!", dir, angle };
+    if (m < 550) return { cls: "mild", heat: "🌬️ داره کم‌کم گرم میشه...", dir, angle };
+    return { cls: "cold", heat: "❄️ هنوز کمی دوره، ادامه بده!", dir, angle };
   }
 
-  function updateThermalDomOnly() {
-    const el = document.getElementById("thermal-live-pill");
+  function updateCompassAndHeat() {
     const stop = getStop(derived.currentChapter);
-    if (!el || !stop) return;
-    const info = thermalText(stop);
-    if (!info) { el.className = "hidden"; return; }
-    el.className = `thermal-pill ${info.cls}`;
-    el.textContent = info.text;
-  }
-
-  function toggleRadar() {
-    if (!navigator.geolocation) return;
-    if (radarActive) {
-      radarActive = false;
-      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
-      watchId = null;
-      renderStage();
+    if (!stop || derived.phase !== "clues") {
+      delete document.body.dataset.heat;
       return;
     }
-    radarActive = true;
-    renderStage();
+    const info = thermalInfo(stop);
+    document.body.dataset.heat = info.cls;
+    const arrow = document.getElementById("compass-arrow");
+    const heatEl = document.getElementById("compass-heat");
+    const dirEl = document.getElementById("compass-dir");
+    if (arrow) arrow.style.transform = `rotate(${Math.round(info.angle)}deg)`;
+    if (heatEl) heatEl.textContent = info.heat;
+    if (dirEl) dirEl.textContent = info.dir;
+  }
+
+  function attachCompassListener() {
+    if (compassListening) return;
+    compassListening = true;
+    const handler = (e) => {
+      if (typeof e.webkitCompassHeading === "number" && !isNaN(e.webkitCompassHeading)) {
+        deviceHeading = e.webkitCompassHeading;
+      } else if (e.absolute && typeof e.alpha === "number") {
+        deviceHeading = (360 - e.alpha) % 360;
+      }
+      updateCompassAndHeat();
+    };
+    window.addEventListener("deviceorientationabsolute", handler, true);
+    window.addEventListener("deviceorientation", handler, true);
+  }
+
+  async function requestCompassPermission() {
+    if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+      try {
+        const res = await DeviceOrientationEvent.requestPermission();
+        if (res === "granted") {
+          compassNeedsPermission = false;
+          attachCompassListener();
+          renderStage();
+        }
+      } catch {}
+    } else {
+      compassNeedsPermission = false;
+      attachCompassListener();
+    }
+  }
+
+  function ensureRadarStarted() {
+    if (!navigator.geolocation || watchId !== null) return;
+    if (!compassNeedsPermission) attachCompassListener();
     watchId = navigator.geolocation.watchPosition(
-      (pos) => { userCoords = [pos.coords.latitude, pos.coords.longitude]; updateThermalDomOnly(); },
-      () => { radarActive = false; renderStage(); },
-      { enableHighAccuracy: true, maximumAge: 8000, timeout: 15000 }
+      (pos) => { userCoords = [pos.coords.latitude, pos.coords.longitude]; updateCompassAndHeat(); },
+      () => {},
+      { enableHighAccuracy: true, maximumAge: 6000, timeout: 15000 }
     );
   }
 
@@ -302,6 +351,7 @@
 
   function renderStage() {
     if (derived.currentChapter === 0 || derived.phase === "waiting_start") {
+      delete document.body.dataset.heat;
       els.stage.innerHTML = `
         <article class="quest-card">
           <div class="radar-wait">
@@ -322,6 +372,7 @@
     const stop = getStop(derived.currentChapter);
 
     if (derived.phase === "clues") {
+      ensureRadarStarted();
       const maxClue = Math.min(derived.unlockedClueIndex, stop.clues.length - 1);
       if (ui.viewedClueIndex > maxClue) ui.viewedClueIndex = maxClue;
       const clue = stop.clues[ui.viewedClueIndex] || stop.clues[0];
@@ -330,7 +381,8 @@
       const isLastOpen = ui.viewedClueIndex === maxClue;
       const allCluesOpen = maxClue === total - 1;
       const segs = stop.clues.map((_, i) => `<div class="clue-seg ${i <= ui.viewedClueIndex ? "active" : ""}"></div>`).join("");
-      const tInfo = thermalText(stop);
+      const cInfo = thermalInfo(stop);
+      document.body.dataset.heat = cInfo.cls;
 
       let nextBtnHtml = "";
       if (!isLastOpen) {
@@ -338,7 +390,7 @@
       } else if (allCluesOpen) {
         nextBtnHtml = `<button class="btn-gold" id="arrived-btn" type="button">رسیدیم! درخواست تایید از علی 🔑</button>`;
       } else {
-        nextBtnHtml = `<div class="chill-footer" style="margin:0;padding:0.75rem;"><div class="chill-title">🔒 سرنخ بعدی دستِ علیه!</div><p class="chill-desc" style="margin:0;">هر وقت لازم شد، علی از گوشیش سرنخ بعدی رو برات باز می‌کنه ✨</p></div>`;
+        nextBtnHtml = `<div class="chill-footer" style="margin:0;padding:0.75rem;"><div class="chill-title">✨ سرنخ بعدی به‌زودی باز میشه...</div></div>`;
       }
 
       els.stage.innerHTML = `
@@ -353,19 +405,29 @@
             <div class="clue-icon-circle">${clue.icon}</div>
             <div class="clue-step-label">${clue.label}</div>
             <p class="clue-text">${rich(clue.text)}</p>
-            <div id="thermal-live-pill" class="${tInfo ? `thermal-pill ${tInfo.cls}` : "hidden"}">${tInfo ? tInfo.text : ""}</div>
-            <button id="radar-inline-btn" class="radar-inline-btn ${radarActive ? "active" : ""}" type="button">
-              ${radarActive ? "🧭 ردیاب حرارتی روشن است (خاموش کردن)" : "🧭 روشن کردن ردیاب حرارتی (سرد و داغ)"}
-            </button>
+            <div class="compass-widget">
+              <div class="compass-dial">
+                <div id="compass-arrow" class="compass-arrow" style="transform:rotate(${Math.round(cInfo.angle)}deg)">
+                  <svg viewBox="0 0 24 24" width="26" height="26" fill="none">
+                    <path d="M12 2L18.5 20L12 16.2L5.5 20L12 2Z" fill="#f7e1ad" stroke="#161108" stroke-width="1"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="compass-info">
+                <div id="compass-heat" class="compass-heat">${cInfo.heat}</div>
+                <div id="compass-dir" class="compass-dir">${cInfo.dir}</div>
+                ${compassNeedsPermission ? `<button id="compass-perm-btn" class="compass-perm-btn" type="button">🧭 فعال‌سازی چرخش زنده قطب‌نما</button>` : ""}
+              </div>
+            </div>
           </div>
-          <div class="nav-controls ${isFirst || !allCluesOpen && isLastOpen ? "single" : ""}">
+          <div class="nav-controls ${isFirst || (!allCluesOpen && isLastOpen) ? "single" : ""}">
             ${isFirst ? "" : `<button class="btn-ghost" id="prev-clue-btn" type="button">→ قبلی</button>`}
             ${nextBtnHtml}
           </div>
         </article>
       `;
 
-      document.getElementById("radar-inline-btn")?.addEventListener("click", toggleRadar);
+      document.getElementById("compass-perm-btn")?.addEventListener("click", requestCompassPermission);
       document.getElementById("prev-clue-btn")?.addEventListener("click", () => {
         ui.viewedClueIndex = Math.max(0, ui.viewedClueIndex - 1);
         saveUi();
@@ -390,6 +452,7 @@
     }
 
     if (derived.phase === "waiting_arrival") {
+      delete document.body.dataset.heat;
       els.stage.innerHTML = `
         <article class="quest-card">
           <div class="radar-wait">
@@ -422,9 +485,48 @@
       return;
     }
 
-    /* Phase === "revealed" — ZERO self-advance button! */
+    /* Phase === "revealed" — Clean Suggested Time + Dedicated Intermission Screen (ZERO footer clutter!) */
+    delete document.body.dataset.heat;
     const r = stop.reveal;
     const isLastStop = stop.id === STOPS.length;
+
+    if (ui.intermissionForStop === stop.id && !isLastStop) {
+      els.stage.innerHTML = `
+        <article class="quest-card">
+          <div class="intermission-screen">
+            <div class="intermission-glow">${r.icon}</div>
+            <div class="time-pill">⏱️ زمان پیشنهادی اینجا: ${r.suggestedTime}</div>
+            <h2 class="intermission-title">فعلاً لذت ببر درسا جان ✨</h2>
+            <p class="intermission-copy">
+              عجله نکن و از این لحظه و فضای قشنگِ <strong>${r.nameEn}</strong> لذت ببر —
+              مأموریت بعدی به‌زودی خودش شروع میشه!
+            </p>
+            <div class="intermission-actions">
+              <button class="btn-ghost" id="back-to-details-btn" type="button">→ برگشت به جزئیات و مأموریت‌های اینجا</button>
+              <button class="intermission-key-btn" id="toggle-code-btn" type="button" title="کد آفلاین">
+                ${ui.codeBoxOpen ? "بستن ✕" : "🔑"}
+              </button>
+              ${ui.codeBoxOpen ? `
+                <div class="code-row" style="width:100%;">
+                  <input id="secret-code-input" class="code-input" type="tel" inputmode="numeric" enterkeyhint="done" maxlength="4" placeholder="••••" autocomplete="off" />
+                  <button id="submit-code-btn" class="btn-gold" style="width:auto;padding:0.72rem 1.15rem;" type="button">باز کن</button>
+                </div>
+                <div id="code-err" class="code-err"></div>
+              ` : ""}
+            </div>
+          </div>
+        </article>
+      `;
+      document.getElementById("back-to-details-btn")?.addEventListener("click", () => {
+        ui.intermissionForStop = null;
+        ui.codeBoxOpen = false;
+        saveUi();
+        renderStage();
+      });
+      bindOfflineCodeBox();
+      return;
+    }
+
     const checked = ui.checkedTasks[stop.id] || [];
     const riddleDone = ui.riddlesSolved.includes(stop.id);
 
@@ -436,7 +538,7 @@
       .join("");
 
     const riddleHtml = r.bonusRiddle
-      ? `<details class="riddle-panel" ${riddleDone ? "" : ""}>
+      ? `<details class="riddle-panel">
           <summary><span>🎲 چالش کوتاه این ایستگاه</span><span>${riddleDone ? "✅ +۵۰ XP" : "+۵۰ XP"}</span></summary>
           ${riddleDone
             ? `<div class="riddle-win">✨ ${r.bonusRiddle.winNote}</div>`
@@ -447,30 +549,23 @@
       : "";
 
     let specialGateHtml = "";
-    if (stop.hasScratchCard) {
-      specialGateHtml = derived.scratchUnlocked
-        ? `<button class="btn-berry" id="open-scratch-btn" type="button">${ui.scratchScratched ? "🎁 مشاهده دوباره کارت طلایی درسا" : "✨ خراشیدن کارت طلایی هدیه!"}</button>`
-        : `<div class="chill-footer"><div class="chill-title">🎁 یک جایزه‌ی مخفی برای این ایستگاه قفله...</div><p class="chill-desc">توی مغازه که چرخ زدی، علی از روی گوشیش قفلش رو باز می‌کنه ✨</p></div>`;
+    if (stop.hasScratchCard && derived.scratchUnlocked) {
+      specialGateHtml = `<button class="btn-berry" id="open-scratch-btn" type="button">${ui.scratchScratched ? "🎁 مشاهده دوباره کارت طلایی درسا" : "✨ خراشیدن کارت طلایی هدیه!"}</button>`;
     }
-    if (stop.isFinale) {
-      specialGateHtml = derived.finaleUnlocked
-        ? `<button class="btn-gold" id="open-finale-btn" type="button">❤️ باز کردن نامه‌ی عاشقانه و شمع ۲۹ سالگی!</button>`
-        : `<div class="chill-footer"><div class="chill-title">🕯️ نامه‌ی ۲۹ سالگی هنوز مهرومومه...</div><p class="chill-desc">وقتی پای میز نشستین و لحظه‌ی طلایی رسید، علی قفلش رو باز می‌کنه ❤️</p></div>`;
+    if (stop.isFinale && derived.finaleUnlocked) {
+      specialGateHtml = `<button class="btn-gold" id="open-finale-btn" type="button">❤️ باز کردن نامه‌ی عاشقانه و شمع ۲۹ سالگی!</button>`;
     }
 
-    const nextFooterHtml = isLastStop
-      ? renderOfflineCodeBox("کد آفلاین نامه فینال (در صورت قطع اینترنت)")
-      : `<div class="chill-footer">
-           <div class="chill-title">🕯️ لحظه رو زندگی کن...</div>
-           <p class="chill-desc">عجله نکن! از این مکان لذت ببر ✨ هر وقت آماده حرکت شدین، <strong>علی از روی گوشیش</strong> پاکتِ فصل بعدی رو برات باز می‌کنه!</p>
-           ${renderOfflineCodeBox(`کد آفلاین فصل ${toFa(stop.id + 1)} (فقط در صورت قطع اینترنت)`)}
-         </div>`;
+    const bottomBtnHtml = !isLastStop
+      ? `<button class="btn-ghost btn-full" id="enter-intermission-btn" type="button">✨ وارد استراحت بین مراحل شو</button>`
+      : (!derived.finaleUnlocked ? renderOfflineCodeBox("کد آفلاین") : "");
 
     els.stage.innerHTML = `
       <article class="quest-card">
         <div class="reveal-badge">✓ مهر شکسته شد · +${toFa(stop.xp)} XP</div>
         <h2 class="reveal-title">${r.icon} ${r.titleFa}</h2>
         <div class="reveal-en">${r.nameEn}</div>
+        <div class="time-pill">⏱️ زمان پیشنهادی: ${r.suggestedTime}</div>
         <p class="reveal-story">${r.story}</p>
         <div class="checklist-wrap">
           <div class="section-mini-title"><span>🎯 مأموریت‌های این ایستگاه</span><span>${toFa(checked.length)} / ${toFa((r.tasks || []).length)}</span></div>
@@ -478,10 +573,19 @@
         </div>
         ${riddleHtml}
         <div class="tip-box">${r.bonusTip}</div>
-        <div class="stack-btns">${specialGateHtml}</div>
-        ${nextFooterHtml}
+        <div class="stack-btns">
+          ${specialGateHtml}
+          ${bottomBtnHtml}
+        </div>
       </article>
     `;
+
+    document.getElementById("enter-intermission-btn")?.addEventListener("click", () => {
+      ui.intermissionForStop = stop.id;
+      ui.codeBoxOpen = false;
+      saveUi();
+      renderStage();
+    });
 
     els.stage.querySelectorAll("[data-task]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -638,6 +742,7 @@
     if (!isHydration && prev) {
       if (next.currentChapter !== prev.currentChapter && next.phase === "clues") {
         ui.viewedClueIndex = 0;
+        ui.intermissionForStop = null;
         ui.codeBoxOpen = false;
         saveUi();
         playSealBreak();
@@ -724,6 +829,8 @@
 
   els.startBtn.addEventListener("click", () => {
     ui.introDismissed = true; saveUi();
+    requestCompassPermission();
+    ensureRadarStarted();
     SoundFX.clueStep(); launchConfetti();
     els.intro.classList.add("hidden"); els.app.classList.remove("hidden");
     renderHud(); renderStage();

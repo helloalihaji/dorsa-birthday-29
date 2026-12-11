@@ -55,6 +55,7 @@ window.DORSA_STOPS = [
     reveal: {
       icon: "☕",
       stampLabel: "مهر ۱۹۳۶",
+      suggestedTime: "حدود ۴۵ تا ۶۰ دقیقه",
       titleFa: "هات‌چاکلت زیر سقفِ سال ۱۹۳۶",
       nameEn: "Lumen Coffee 1936",
       address: "45 Mesrop Mashtots Ave",
@@ -106,6 +107,7 @@ window.DORSA_STOPS = [
     reveal: {
       icon: "🎨",
       stampLabel: "مهر هنر",
+      suggestedTime: "حدود ۴۵ تا ۶۰ دقیقه",
       titleFa: "پلکان هنر و پرتره‌های ۲۹ سالگی",
       nameEn: "Cascade Complex & Cafesjian Art",
       address: "10 Tamanyan St",
@@ -159,6 +161,7 @@ window.DORSA_STOPS = [
     reveal: {
       icon: "🛍️",
       stampLabel: "مهر طلایی",
+      suggestedTime: "حدود ۶۰ تا ۹۰ دقیقه",
       titleFa: "بهشت K-Beauty در قلبِ ایروان!",
       nameEn: "ArinSkin (Pavilion 69) & Rouge (Northern Ave 5)",
       address: "Tashir Street Pavilion 69 + Northern Ave 5",
@@ -210,6 +213,7 @@ window.DORSA_STOPS = [
     reveal: {
       icon: "🎄",
       stampLabel: "مهر برفی",
+      suggestedTime: "حدود ۴۵ تا ۶۰ دقیقه",
       titleFa: "دهکده‌ی کریسمسی دیانا آبگار",
       nameEn: "Seasons Park Station",
       address: "Diana Abgar Park · 15/5 Mashtots Ave",
@@ -261,6 +265,7 @@ window.DORSA_STOPS = [
     reveal: {
       icon: "✨",
       stampLabel: "مهر ستاره",
+      suggestedTime: "حدود ۴۰ دقیقه",
       titleFa: "میدان جمهوری و بازارچه کریسمس شاهومیان",
       nameEn: "Republic Square & Shahumyan Market",
       address: "Republic Square, Yerevan",
@@ -309,6 +314,7 @@ window.DORSA_STOPS = [
     reveal: {
       icon: "🍷",
       stampLabel: "مهر فینال",
+      suggestedTime: "تا آخر شب · هر چقدر دلت خواست 🍷",
       titleFa: "شام و واین تولد در خیابان ساریان",
       nameEn: "Voskevaz Wine Time / Tapastan",
       address: "6–8 Martiros Saryan St",
