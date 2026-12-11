@@ -123,15 +123,26 @@ window.DorsaSync = (function () {
       }
     }
 
-    async function pollNow(fullCatchUp) {
+    let lastPollAt = 0;
+    let backoffUntil = 0;
+
+    async function pollNow(fullCatchUp, force) {
       if (!navigator.onLine) {
         notifyStatus("offline");
         return false;
       }
+      const now = Date.now();
+      if (!force && (now < backoffUntil || now - lastPollAt < 4000)) return false;
+      lastPollAt = now;
       const since = fullCatchUp || !lastEventId ? "12h" : lastEventId;
-      const url = `https://ntfy.sh/${CHANNEL}/json?poll=1&since=${encodeURIComponent(since)}&_t=${Date.now()}`;
+      const url = `https://ntfy.sh/${CHANNEL}/json?poll=1&since=${encodeURIComponent(since)}&_t=${now}`;
       try {
         const res = await fetch(url, { cache: "no-store" });
+        if (res.status === 429) {
+          backoffUntil = Date.now() + 45000;
+          notifyStatus("syncing");
+          return false;
+        }
         if (!res.ok) throw new Error("HTTP " + res.status);
         const text = await res.text();
         let changed = false;
@@ -157,6 +168,7 @@ window.DorsaSync = (function () {
     }
 
     function connectSse() {
+      if (Date.now() < backoffUntil) return;
       if (sse) {
         try { sse.close(); } catch {}
         sse = null;
@@ -177,6 +189,9 @@ window.DorsaSync = (function () {
           } catch {}
         };
         sse.onerror = () => {
+          backoffUntil = Date.now() + 25000;
+          try { sse.close(); } catch {}
+          sse = null;
           notifyStatus(navigator.onLine ? "syncing" : "offline");
         };
       } catch {}
@@ -186,10 +201,11 @@ window.DorsaSync = (function () {
       if (pollTimer) clearInterval(pollTimer);
       pollTimer = setInterval(() => {
         if (document.visibilityState !== "visible" || !navigator.onLine) return;
-        const stale = Date.now() - lastSseAt > 65000;
-        pollNow(false);
-        if (stale) connectSse();
-      }, 9000);
+        const sseHealthy = sse && sse.readyState === 1 && Date.now() - lastSseAt < 90000;
+        if (sseHealthy) return; // Zero polling when live SSE is healthy!
+        pollNow(false, false);
+        connectSse();
+      }, 25000);
     }
 
     function resyncHard() {
@@ -197,9 +213,9 @@ window.DorsaSync = (function () {
       wakeDebounce = setTimeout(async () => {
         if (document.visibilityState === "hidden") return;
         notifyStatus("syncing");
-        await pollNow(false);
-        connectSse();
-      }, 250);
+        await pollNow(false, true);
+        if (!sse || sse.readyState !== 1) connectSse();
+      }, 600);
     }
 
     async function send(payload) {
@@ -226,8 +242,7 @@ window.DorsaSync = (function () {
       document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "visible") resyncHard();
       });
-      window.addEventListener("pageshow", resyncHard);
-      window.addEventListener("focus", resyncHard);
+      window.addEventListener("pageshow", (e) => { if (e.persisted) resyncHard(); });
       window.addEventListener("online", resyncHard);
       window.addEventListener("offline", () => notifyStatus("offline"));
       await pollNow(true);
