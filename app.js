@@ -1,53 +1,61 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "dorsa_yerevan_29_quest_v1";
+  const STORAGE_KEY = "dorsa_mystery_29_v2";
   const STOPS = window.DORSA_STOPS || [];
+  const RANKS = window.DORSA_RANKS || [];
+  const CHANNEL = window.DORSA_CHANNEL;
 
   const state = loadState();
-  let map = null;
-  let markers = {};
-  let sideMarker = null;
-  let routeLine = null;
-  let userMarker = null;
-  let userCoords = null;
-  let watchId = null;
   let snowEnabled = true;
+  let radarActive = false;
+  let watchId = null;
+  let userCoords = null;
+  let sse = null;
+  let whisperTimer = null;
 
   const els = {
     intro: document.getElementById("intro-screen"),
     app: document.getElementById("app-shell"),
     startBtn: document.getElementById("start-quest-btn"),
-    hudSub: document.getElementById("hud-subtitle"),
-    starsCount: document.getElementById("stars-count"),
-    starsBtn: document.getElementById("stars-btn"),
-    gpsBtn: document.getElementById("gps-btn"),
-    snowToggleBtn: document.getElementById("snow-toggle-btn"),
-    stepStrip: document.getElementById("step-strip"),
-    sheet: document.getElementById("quest-sheet"),
-    sheetToggle: document.getElementById("sheet-toggle"),
-    sheetContent: document.getElementById("sheet-content"),
+    rankLvl: document.getElementById("rank-lvl"),
+    rankTitle: document.getElementById("rank-title"),
+    stampsCount: document.getElementById("stamps-count"),
+    chapterInd: document.getElementById("chapter-indicator"),
+    xpLabel: document.getElementById("xp-label"),
+    xpFill: document.getElementById("xp-fill"),
+    chapterDots: document.getElementById("chapter-dots"),
+    stage: document.getElementById("stage-container"),
+    vaultBtn: document.getElementById("vault-btn"),
+    radarBtn: document.getElementById("radar-btn"),
+    snowBtn: document.getElementById("snow-btn"),
+    whisperToast: document.getElementById("whisper-toast"),
+    whisperText: document.getElementById("whisper-text"),
     scratchModal: document.getElementById("scratch-modal"),
     closeScratchBtn: document.getElementById("close-scratch-btn"),
     scratchCanvas: document.getElementById("scratch-canvas"),
     scratchStatus: document.getElementById("scratch-status"),
     scratchDoneBtn: document.getElementById("scratch-done-btn"),
+    vaultModal: document.getElementById("vault-modal"),
+    closeVaultBtn: document.getElementById("close-vault-btn"),
+    vaultGrid: document.getElementById("vault-grid"),
+    resetBtn: document.getElementById("reset-btn"),
     finaleModal: document.getElementById("finale-modal"),
     closeFinaleBtn: document.getElementById("close-finale-btn"),
     finaleStats: document.getElementById("finale-stats"),
-    celebrateAgainBtn: document.getElementById("celebrate-again-btn"),
-    resetQuestBtn: document.getElementById("reset-quest-btn"),
+    celebrateBtn: document.getElementById("celebrate-btn"),
   };
 
   function defaultState() {
     return {
       started: false,
-      unlockedUpTo: 1,
+      currentStopId: 1,
+      clueIndex: 0,
+      phase: "clues", // "clues" | "waiting" | "revealed"
       completedIds: [],
-      selectedId: 1,
+      xp: 0,
       scratchRevealed: false,
-      riddleOpenFor: null,
-      sheetMinimized: false,
+      codeInputOpen: false,
     };
   }
 
@@ -67,359 +75,346 @@
     } catch {}
   }
 
-  function toFaDigits(num) {
-    return String(num).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[d]);
+  function toFa(val) {
+    return String(val).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[d]);
   }
 
+  function formatRich(str) {
+    return str.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  }
+
+  function getStop(id) {
+    return STOPS.find((s) => s.id === id) || STOPS[0];
+  }
+
+  function getRank(xp) {
+    let best = RANKS[0];
+    for (const r of RANKS) {
+      if (xp >= r.minXp) best = r;
+    }
+    return best;
+  }
+
+  /* Live 2-Phone Sync via ntfy.sh */
+  async function publishSignal(payload) {
+    try {
+      await fetch(`https://ntfy.sh/${CHANNEL}`, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify(Object.assign({ ts: Date.now() }, payload)),
+      });
+    } catch {}
+  }
+
+  function connectLiveChannel() {
+    if (sse) return;
+    try {
+      sse = new EventSource(`https://ntfy.sh/${CHANNEL}/sse`);
+      sse.onmessage = (evt) => {
+        try {
+          const env = JSON.parse(evt.data);
+          if (!env || env.event !== "message" || !env.message) return;
+          const msg = JSON.parse(env.message);
+          handleIncomingMessage(msg);
+        } catch {}
+      };
+    } catch {}
+  }
+
+  function handleIncomingMessage(msg) {
+    if (!msg || !msg.type) return;
+    if (msg.type === "approve" && Number(msg.stopId) === state.currentStopId && state.phase === "waiting") {
+      unlockCurrentStop();
+    } else if (msg.type === "whisper" && msg.text) {
+      showWhisper(msg.text);
+    } else if (msg.type === "force_unlock" && Number(msg.stopId) === state.currentStopId && state.phase !== "revealed") {
+      unlockCurrentStop();
+    }
+  }
+
+  function showWhisper(text) {
+    els.whisperText.textContent = text;
+    els.whisperToast.classList.remove("hidden");
+    clearTimeout(whisperTimer);
+    whisperTimer = setTimeout(() => {
+      els.whisperToast.classList.add("hidden");
+    }, 6500);
+  }
+
+  /* Hot / Cold GPS Radar (ZERO Map, ZERO Spoiler!) */
   function haversineMeters(lat1, lon1, lat2, lon2) {
     const R = 6371000;
-    const toRad = (deg) => (deg * Math.PI) / 180;
-    const dLat = toRad(lat2 - lat1);
-    const dLon = toRad(lon2 - lon1);
+    const rad = (d) => (d * Math.PI) / 180;
+    const dLat = rad(lat2 - lat1);
+    const dLon = rad(lon2 - lon1);
     const a =
       Math.sin(dLat / 2) ** 2 +
-      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLon / 2) ** 2;
     return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
   }
 
-  function formatDistance(meters) {
-    if (meters < 1000) return `${toFaDigits(meters)} متر تا مقصد`;
-    return `${toFaDigits((meters / 1000).toFixed(1))} کیلومتر تا مقصد`;
+  function getThermalBadge(stop) {
+    if (!radarActive) return "";
+    if (!userCoords) return `<div class="thermal-pill">🧭 در حال حس کردن سیگنال...</div>`;
+    const m = haversineMeters(userCoords[0], userCoords[1], stop.coords[0], stop.coords[1]);
+    if (m < 85) return `<div class="thermal-pill hot">💥 سوزان! دقیقاً همین‌جایی!</div>`;
+    if (m < 230) return `<div class="thermal-pill warm">🔥 داغ شدی! خیلی نزدیکی!</div>`;
+    if (m < 550) return `<div class="thermal-pill mild">🌬️ داره کم‌کم گرم میشه...</div>`;
+    return `<div class="thermal-pill cold">❄️ هنوز کمی دوره، ادامه بده!</div>`;
   }
 
-  function initMap() {
-    if (map) return;
-    map = L.map("yerevan-map", {
-      center: [40.1848, 44.5135],
-      zoom: 15,
-      zoomControl: false,
-      attributionControl: true,
-    });
-
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-      maxZoom: 19,
-      attribution: "&copy; OpenStreetMap &copy; CARTO",
-    }).addTo(map);
-
-    renderMapLayers();
-  }
-
-  function renderMapLayers() {
-    if (!map) return;
-    Object.values(markers).forEach((m) => m.remove());
-    markers = {};
-    if (sideMarker) {
-      sideMarker.remove();
-      sideMarker = null;
-    }
-    if (routeLine) {
-      routeLine.remove();
-      routeLine = null;
-    }
-
-    const unlockedCoords = [];
-
-    STOPS.forEach((stop) => {
-      const isUnlocked = stop.id <= state.unlockedUpTo;
-      const isDone = state.completedIds.includes(stop.id);
-      const isSelected = state.selectedId === stop.id;
-
-      if (isUnlocked) unlockedCoords.push(stop.coords);
-
-      const cls = isDone
-        ? "pin-marker done"
-        : isSelected && isUnlocked
-        ? "pin-marker active"
-        : isUnlocked
-        ? "pin-marker"
-        : "pin-marker locked";
-
-      const html = `<div class="${cls}">${isUnlocked ? (isDone ? "✓" : stop.icon) : "❓"}</div>`;
-      const icon = L.divIcon({
-        html,
-        className: "",
-        iconSize: isUnlocked ? [42, 42] : [34, 34],
-        iconAnchor: isUnlocked ? [21, 21] : [17, 17],
-      });
-
-      const marker = L.marker(stop.coords, { icon }).addTo(map);
-      marker.on("click", () => {
-        state.selectedId = stop.id;
-        state.sheetMinimized = false;
-        state.riddleOpenFor = null;
-        saveState();
-        renderAll();
-        focusOnStop(stop);
-      });
-      markers[stop.id] = marker;
-
-      if (isUnlocked && stop.sideQuest && state.selectedId === stop.id) {
-        const sqIcon = L.divIcon({
-          html: `<div class="pin-marker" style="width:36px;height:36px;font-size:1rem;border-style:dashed;">🚕</div>`,
-          className: "",
-          iconSize: [36, 36],
-          iconAnchor: [18, 18],
-        });
-        sideMarker = L.marker(stop.sideQuest.coords, { icon: sqIcon })
-          .addTo(map)
-          .bindTooltip("سایدکوئست تاکسی: Sirun Ankyun (Rio Mall)", { direction: "top" });
-      }
-    });
-
-    if (unlockedCoords.length > 1) {
-      routeLine = L.polyline(unlockedCoords, {
-        color: "#e5c178",
-        weight: 3.5,
-        opacity: 0.9,
-        dashArray: "8, 8",
-      }).addTo(map);
-    }
-  }
-
-  function focusOnStop(stop) {
-    if (!map || !stop) return;
-    map.flyTo([stop.coords[0] - 0.0022, stop.coords[1]], 16, {
-      duration: 0.75,
-    });
-  }
-
-  function renderHudAndChips() {
-    const doneCount = state.completedIds.length;
-    els.starsCount.textContent = `${toFaDigits(doneCount)} / ${toFaDigits(STOPS.length)}`;
-
-    const nextStop = STOPS.find((s) => !state.completedIds.includes(s.id));
-    els.hudSub.textContent = nextStop
-      ? `ایستگاه ${toFaDigits(nextStop.order)}: ${nextStop.nameEn}`
-      : "همه ۶ ایستگاه کشف شد! 🎉";
-
-    els.stepStrip.innerHTML = STOPS.map((stop) => {
-      const isUnlocked = stop.id <= state.unlockedUpTo;
-      const isDone = state.completedIds.includes(stop.id);
-      const isCurrent = state.selectedId === stop.id;
-      const cls = [
-        "step-chip",
-        isCurrent ? "current" : "",
-        isDone ? "done" : "",
-        !isUnlocked ? "locked" : "",
-      ]
-        .filter(Boolean)
-        .join(" ");
-      const label = isUnlocked ? `${stop.icon} ${toFaDigits(stop.order)}` : `🔒 ${toFaDigits(stop.order)}`;
-      return `<button class="${cls}" data-stop-id="${stop.id}" type="button">${label}</button>`;
-    }).join("");
-
-    els.stepStrip.querySelectorAll(".step-chip").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const id = Number(btn.dataset.stopId);
-        state.selectedId = id;
-        state.sheetMinimized = false;
-        state.riddleOpenFor = null;
-        saveState();
-        renderAll();
-        const s = STOPS.find((x) => x.id === id);
-        if (s && s.id <= state.unlockedUpTo) focusOnStop(s);
-      });
-    });
-  }
-
-  function renderSheet() {
-    els.sheet.classList.toggle("minimized", !!state.sheetMinimized);
-    const stop = STOPS.find((s) => s.id === state.selectedId) || STOPS[0];
-    const isUnlocked = stop.id <= state.unlockedUpTo;
-    const isDone = state.completedIds.includes(stop.id);
-
-    if (!isUnlocked) {
-      els.sheetContent.innerHTML = `
-        <div class="locked-card">
-          <div class="locked-icon">🔒❄️</div>
-          <h2 class="stop-title">ایستگاه ${toFaDigits(stop.order)} هنوز در مهِ کریسمس پنهانه!</h2>
-          <p class="stop-story">اول مأموریت ایستگاه ${toFaDigits(state.unlockedUpTo)} رو کامل کن و معماش رو حل کن تا این مکان مخفی روی نقشه روشن بشه ✨</p>
-          <button class="btn-gold" id="jump-active-btn" type="button">برگرد به ایستگاه فعلی (${toFaDigits(state.unlockedUpTo)})</button>
-        </div>
-      `;
-      document.getElementById("jump-active-btn")?.addEventListener("click", () => {
-        state.selectedId = state.unlockedUpTo;
-        saveState();
-        renderAll();
-        focusOnStop(STOPS.find((x) => x.id === state.unlockedUpTo));
-      });
-      return;
-    }
-
-    const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${stop.coords[0]},${stop.coords[1]}`;
-    const yandexUrl = `https://yandex.com/maps/?pt=${stop.coords[1]},${stop.coords[0]}&z=17&l=map`;
-    const distHtml = userCoords
-      ? `<span class="meta-pill gps-live">📍 ${formatDistance(haversineMeters(userCoords[0], userCoords[1], stop.coords[0], stop.coords[1]))}</span>`
-      : "";
-
-    const scratchButtonHtml = stop.hasScratchCard
-      ? `<button class="btn-berry" id="open-scratch-btn" type="button">${
-          state.scratchRevealed ? "🎁 مشاهده دوباره کارت طلایی خرید آزاد" : "✨ خراشیدن کارت طلایی هدیه درسا!"
-        }</button>`
-      : "";
-
-    const sideQuestHtml = stop.sideQuest
-      ? `<a class="btn-ghost" href="https://www.google.com/maps/search/?api=1&query=${stop.sideQuest.coords[0]},${stop.sideQuest.coords[1]}" target="_blank" rel="noopener">🚕 مسیر تاکسی به ${stop.sideQuest.name}</a>`
-      : "";
-
-    let primaryBtnHtml = "";
-    if (stop.isFinale) {
-      primaryBtnHtml = `<button class="btn-gold" id="open-finale-btn" type="button">❤️ باز کردن نامه پایانی تولد ۲۹ سالگی!</button>`;
-    } else if (!isDone) {
-      primaryBtnHtml = `<button class="btn-gold" id="arrived-btn" type="button">رسیدیم و انجام شد! کشف ایستگاه بعدی ✨</button>`;
-    } else {
-      primaryBtnHtml = `<button class="btn-gold" id="go-next-btn" type="button">رفتن به ایستگاه ${toFaDigits(stop.order + 1)} ←</button>`;
-    }
-
-    let riddleHtml = "";
-    if (state.riddleOpenFor === stop.id && stop.riddle && !isDone) {
-      riddleHtml = `
-        <div class="riddle-box">
-          <div class="riddle-title">🔐 معمای باز کردن ایستگاه ${toFaDigits(stop.order + 1)}</div>
-          <p class="riddle-q">${stop.riddle.prompt}</p>
-          <div class="riddle-options">
-            ${stop.riddle.options
-              .map((opt, idx) => `<button class="riddle-opt" data-opt="${idx}" type="button">${opt}</button>`)
-              .join("")}
-          </div>
-          <div id="riddle-feedback" class="riddle-feedback"></div>
-        </div>
-      `;
-    }
-
-    els.sheetContent.innerHTML = `
-      <div class="stop-header">
-        <span class="stop-badge">${stop.badge}${isDone ? " · ✓" : ""}</span>
-        <span class="stop-time">${stop.time}</span>
-      </div>
-      <h2 class="stop-title">${stop.icon} ${stop.titleFa}</h2>
-      <div class="stop-en">${stop.nameEn}</div>
-      <div class="stop-meta">
-        <span class="meta-pill">🕒 ${stop.hours}</span>
-        ${distHtml}
-      </div>
-      <p class="stop-story">${stop.story}</p>
-      <div class="mission-box">
-        <div class="mission-label">🎯 مأموریت این ایستگاه</div>
-        <p class="mission-text">${stop.mission}</p>
-      </div>
-      <div class="tip-box">${stop.photoTip}</div>
-      <div class="action-stack">
-        ${scratchButtonHtml}
-        ${primaryBtnHtml}
-        <div class="action-row">
-          <a class="btn-ghost" href="${gmapsUrl}" target="_blank" rel="noopener">🗺️ Google Maps</a>
-          <a class="btn-ghost" href="${yandexUrl}" target="_blank" rel="noopener">🚕 Yandex Map</a>
-        </div>
-        ${sideQuestHtml}
-      </div>
-      ${riddleHtml}
-    `;
-
-    document.getElementById("open-scratch-btn")?.addEventListener("click", openScratchModal);
-
-    document.getElementById("arrived-btn")?.addEventListener("click", () => {
-      if (stop.riddle) {
-        state.riddleOpenFor = stop.id;
-        renderSheet();
-        els.sheetContent.scrollTo({ top: els.sheetContent.scrollHeight, behavior: "smooth" });
-      } else {
-        completeStop(stop.id);
-      }
-    });
-
-    document.getElementById("go-next-btn")?.addEventListener("click", () => {
-      const next = STOPS.find((s) => s.id === stop.id + 1);
-      if (!next) return;
-      state.selectedId = next.id;
-      saveState();
-      renderAll();
-      focusOnStop(next);
-    });
-
-    document.getElementById("open-finale-btn")?.addEventListener("click", () => {
-      if (!state.completedIds.includes(stop.id)) {
-        state.completedIds.push(stop.id);
-        saveState();
-        renderAll();
-      }
-      openFinaleModal();
-    });
-
-    els.sheetContent.querySelectorAll(".riddle-opt").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const idx = Number(btn.dataset.opt);
-        if (idx === stop.riddle.correctIndex) {
-          completeStop(stop.id);
-        } else {
-          btn.classList.add("wrong");
-          const fb = document.getElementById("riddle-feedback");
-          if (fb) fb.textContent = stop.riddle.wrongHint;
-        }
-      });
-    });
-  }
-
-  function completeStop(stopId) {
-    if (!state.completedIds.includes(stopId)) state.completedIds.push(stopId);
-    const nextId = Math.min(STOPS.length, stopId + 1);
-    if (nextId > state.unlockedUpTo) state.unlockedUpTo = nextId;
-    state.riddleOpenFor = null;
-    state.selectedId = nextId;
-    saveState();
-    launchConfetti();
-    renderAll();
-    const nextStop = STOPS.find((s) => s.id === nextId);
-    if (nextStop) focusOnStop(nextStop);
-  }
-
-  function renderAll() {
-    renderHudAndChips();
-    renderMapLayers();
-    renderSheet();
-  }
-
-  /* GPS Live Tracking */
-  function toggleGps() {
+  function toggleRadar() {
     if (!navigator.geolocation) return;
-    if (watchId !== null) {
-      navigator.geolocation.clearWatch(watchId);
+    if (radarActive) {
+      radarActive = false;
+      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
       watchId = null;
-      els.gpsBtn.classList.remove("active");
+      els.radarBtn.classList.remove("active");
+      renderStage();
       return;
     }
-    els.gpsBtn.classList.add("active");
+    radarActive = true;
+    els.radarBtn.classList.add("active");
+    renderStage();
     watchId = navigator.geolocation.watchPosition(
       (pos) => {
         userCoords = [pos.coords.latitude, pos.coords.longitude];
-        if (!map) return;
-        const icon = L.divIcon({
-          html: '<div class="user-gps-dot"></div>',
-          className: "",
-          iconSize: [18, 18],
-          iconAnchor: [9, 9],
-        });
-        if (!userMarker) {
-          userMarker = L.marker(userCoords, { icon }).addTo(map);
-        } else {
-          userMarker.setLatLng(userCoords);
-        }
-        renderSheet();
+        renderStage();
       },
       () => {
-        els.gpsBtn.classList.remove("active");
+        radarActive = false;
+        els.radarBtn.classList.remove("active");
+        renderStage();
       },
-      { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
+      { enableHighAccuracy: true, maximumAge: 8000, timeout: 15000 }
     );
   }
 
-  /* Golden Scratch Card Canvas */
-  function openScratchModal() {
-    els.scratchModal.classList.remove("hidden");
-    initScratchCanvas();
+  function renderHud() {
+    const rank = getRank(state.xp);
+    const maxXp = STOPS.reduce((sum, s) => sum + s.xp, 0);
+    const pct = Math.max(5, Math.min(100, Math.round((state.xp / maxXp) * 100)));
+
+    els.rankLvl.textContent = `سطح ${toFa(rank.level)}`;
+    els.rankTitle.textContent = rank.title;
+    els.stampsCount.textContent = `${toFa(state.completedIds.length)} / ${toFa(STOPS.length)}`;
+    els.xpLabel.textContent = `${toFa(state.xp)} XP`;
+    els.xpFill.style.width = `${pct}%`;
+
+    const cur = getStop(state.currentStopId);
+    els.chapterInd.textContent =
+      state.phase === "revealed"
+        ? `فصل ${toFa(cur.id)} از ${toFa(STOPS.length)} · کشف شد! ✨`
+        : `فصل ${toFa(cur.id)} از ${toFa(STOPS.length)} · مکان ناشناس 🔒`;
+
+    els.chapterDots.innerHTML = STOPS.map((s) => {
+      const done = state.completedIds.includes(s.id);
+      const isCur = s.id === state.currentStopId;
+      const cls = ["chap-dot", done ? "done" : "", isCur ? "current" : ""].filter(Boolean).join(" ");
+      const icon = done ? s.reveal.icon : isCur ? "🧭" : "🔒";
+      return `<div class="${cls}">${icon} ${toFa(s.id)}</div>`;
+    }).join("");
   }
 
-  function initScratchCanvas() {
+  function renderStage() {
+    const stop = getStop(state.currentStopId);
+
+    if (state.phase === "clues") {
+      const clue = stop.clues[state.clueIndex] || stop.clues[0];
+      const total = stop.clues.length;
+      const isFirst = state.clueIndex === 0;
+      const isLast = state.clueIndex === total - 1;
+
+      const segs = stop.clues
+        .map((_, i) => `<div class="clue-seg ${i <= state.clueIndex ? "active" : ""}"></div>`)
+        .join("");
+
+      els.stage.innerHTML = `
+        <article class="quest-card">
+          <div class="card-eyebrow">
+            <span class="pill-gold">🔐 ${stop.mysteryTitle}</span>
+            <span class="clue-step-counter">سرنخ ${toFa(state.clueIndex + 1)} از ${toFa(total)}</span>
+          </div>
+          <div class="clue-progress-bars">${segs}</div>
+          <p class="mystery-teaser">${stop.mysteryTeaser}</p>
+          <div class="clue-hero">
+            <div class="clue-icon-circle">${clue.icon}</div>
+            <div class="clue-step-label">${clue.label}</div>
+            <p class="clue-text">${formatRich(clue.text)}</p>
+            ${getThermalBadge(stop)}
+          </div>
+          <div class="nav-controls ${isFirst ? "single" : ""}">
+            ${isFirst ? "" : `<button class="btn-ghost" id="prev-clue-btn" type="button">→ قبلی</button>`}
+            ${
+              isLast
+                ? `<button class="btn-gold" id="arrived-btn" type="button">رسیدیم! درخواست تایید از علی 🔑</button>`
+                : `<button class="btn-gold" id="next-clue-btn" type="button">سرنخ بعدی ←</button>`
+            }
+          </div>
+        </article>
+      `;
+
+      document.getElementById("prev-clue-btn")?.addEventListener("click", () => {
+        state.clueIndex = Math.max(0, state.clueIndex - 1);
+        saveState();
+        renderStage();
+      });
+
+      document.getElementById("next-clue-btn")?.addEventListener("click", () => {
+        state.clueIndex = Math.min(total - 1, state.clueIndex + 1);
+        saveState();
+        renderStage();
+      });
+
+      document.getElementById("arrived-btn")?.addEventListener("click", () => {
+        state.phase = "waiting";
+        state.codeInputOpen = false;
+        saveState();
+        publishSignal({ type: "arrived", stopId: stop.id, mysteryTitle: stop.mysteryTitle });
+        renderAll();
+      });
+      return;
+    }
+
+    if (state.phase === "waiting") {
+      els.stage.innerHTML = `
+        <article class="quest-card">
+          <div class="radar-wait">
+            <div class="radar-pulse">🔑</div>
+            <h2 class="wait-title">در انتظار تایید علی...</h2>
+            <p class="wait-desc">
+              پیامِ رسیدنِ تو برای گوشیِ علی ارسال شد! همین که علی روی گوشیش تایید کنه،
+              مهرِ <strong>${stop.mysteryTitle}</strong> می‌شکنه و رازِ این مکان باز میشه ✨
+            </p>
+            <div class="stack-btns">
+              <button class="btn-ghost" id="repings-btn" type="button">🔔 ارسال مجدد درخواست به گوشی علی</button>
+              <button class="btn-ghost" id="back-clues-btn" type="button">→ برگشت به سرنخ‌ها</button>
+            </div>
+            <div class="code-fallback">
+              <button class="btn-ghost btn-full" id="toggle-code-btn" type="button">
+                ${state.codeInputOpen ? "بستن کد دستی" : "🔢 یا وارد کردن کد ۴ رقمی از گوشی علی"}
+              </button>
+              ${
+                state.codeInputOpen
+                  ? `<div class="code-row">
+                       <input id="secret-code-input" class="code-input" type="tel" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="off" />
+                       <button id="submit-code-btn" class="btn-gold" style="width:auto;padding:0.72rem 1.15rem;" type="button">باز کن</button>
+                     </div>
+                     <div id="code-err" class="code-err"></div>`
+                  : ""
+              }
+            </div>
+          </div>
+        </article>
+      `;
+
+      document.getElementById("repings-btn")?.addEventListener("click", (e) => {
+        publishSignal({ type: "arrived", stopId: stop.id, mysteryTitle: stop.mysteryTitle });
+        e.currentTarget.textContent = "✅ دوباره برای علی فرستاده شد!";
+      });
+
+      document.getElementById("back-clues-btn")?.addEventListener("click", () => {
+        state.phase = "clues";
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById("toggle-code-btn")?.addEventListener("click", () => {
+        state.codeInputOpen = !state.codeInputOpen;
+        renderStage();
+      });
+
+      const verifyCode = () => {
+        const input = document.getElementById("secret-code-input");
+        const val = (input?.value || "").replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).trim();
+        if (val === stop.code) {
+          unlockCurrentStop();
+        } else {
+          const err = document.getElementById("code-err");
+          if (err) err.textContent = "کد درست نیست! از روی گوشی علی بپرس 😉";
+        }
+      };
+
+      document.getElementById("submit-code-btn")?.addEventListener("click", verifyCode);
+      document.getElementById("secret-code-input")?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") verifyCode();
+      });
+      return;
+    }
+
+    /* Phase === "revealed" */
+    const r = stop.reveal;
+    const isLastStop = stop.id === STOPS.length;
+    const scratchBtn = stop.hasScratchCard
+      ? `<button class="btn-berry" id="open-scratch-btn" type="button">${
+          state.scratchRevealed ? "🎁 مشاهده دوباره کارت طلایی درسا" : "✨ خراشیدن کارت طلایی هدیه!"
+        }</button>`
+      : "";
+
+    els.stage.innerHTML = `
+      <article class="quest-card">
+        <div class="reveal-badge">✓ مهر شکسته شد · +${toFa(stop.xp)} XP</div>
+        <h2 class="reveal-title">${r.icon} ${r.titleFa}</h2>
+        <div class="reveal-en">${r.nameEn}</div>
+        <p class="reveal-story">${r.story}</p>
+        <div class="mission-box">${r.mission}</div>
+        <div class="tip-box">${r.bonusTip}</div>
+        <div class="stack-btns">
+          ${scratchBtn}
+          ${
+            isLastStop
+              ? `<button class="btn-gold" id="open-finale-btn" type="button">❤️ باز کردن نامه‌ی پایانی تولد ۲۹ سالگی!</button>`
+              : `<button class="btn-gold" id="next-chapter-btn" type="button">آماده‌ای؟ شروع فصل ${toFa(stop.id + 1)} (مکان بعدی 🔒) ←</button>`
+          }
+        </div>
+      </article>
+    `;
+
+    document.getElementById("open-scratch-btn")?.addEventListener("click", openScratchModal);
+    document.getElementById("open-finale-btn")?.addEventListener("click", openFinaleModal);
+    document.getElementById("next-chapter-btn")?.addEventListener("click", () => {
+      state.currentStopId = stop.id + 1;
+      state.clueIndex = 0;
+      state.phase = "clues";
+      state.codeInputOpen = false;
+      saveState();
+      renderAll();
+    });
+  }
+
+  function unlockCurrentStop() {
+    const stop = getStop(state.currentStopId);
+    if (!state.completedIds.includes(stop.id)) {
+      state.completedIds.push(stop.id);
+      state.xp += stop.xp;
+    }
+    state.phase = "revealed";
+    state.codeInputOpen = false;
+    saveState();
+    launchConfetti();
+    renderAll();
+  }
+
+  function renderAll() {
+    renderHud();
+    renderStage();
+  }
+
+  function openVaultModal() {
+    els.vaultGrid.innerHTML = STOPS.map((s) => {
+      const done = state.completedIds.includes(s.id);
+      return `
+        <div class="vault-item ${done ? "unlocked" : ""}">
+          <div class="vault-emoji">${done ? s.reveal.icon : "🔒"}</div>
+          <div class="vault-name">${done ? s.reveal.stampLabel : `پاکتِ ${toFa(s.id)} (مخفی)`}</div>
+        </div>
+      `;
+    }).join("");
+    els.vaultModal.classList.remove("hidden");
+  }
+
+  function openScratchModal() {
+    els.scratchModal.classList.remove("hidden");
     const canvas = els.scratchCanvas;
     const rect = canvas.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -437,12 +432,11 @@
 
     const grad = ctx.createLinearGradient(0, 0, rect.width, rect.height);
     grad.addColorStop(0, "#f5db9c");
-    grad.addColorStop(0.45, "#d8a84d");
+    grad.addColorStop(0.5, "#d8a84d");
     grad.addColorStop(1, "#b4812b");
     ctx.globalCompositeOperation = "source-over";
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, rect.width, rect.height);
-
     ctx.fillStyle = "rgba(30, 18, 5, 0.72)";
     ctx.font = "700 17px Vazirmatn, sans-serif";
     ctx.textAlign = "center";
@@ -453,136 +447,85 @@
 
     let drawing = false;
     let strokes = 0;
-
-    function scratchAt(clientX, clientY) {
+    function scratchAt(xClient, yClient) {
       const r = canvas.getBoundingClientRect();
-      const x = clientX - r.left;
-      const y = clientY - r.top;
       ctx.globalCompositeOperation = "destination-out";
       ctx.beginPath();
-      ctx.arc(x, y, 26, 0, Math.PI * 2);
+      ctx.arc(xClient - r.left, yClient - r.top, 26, 0, Math.PI * 2);
       ctx.fill();
-      strokes += 1;
-      if (strokes > 26 && !state.scratchRevealed) {
+      if (++strokes > 24 && !state.scratchRevealed) {
         state.scratchRevealed = true;
         saveState();
         ctx.clearRect(0, 0, r.width, r.height);
         els.scratchStatus.textContent = "🎉 تبریک! کارت خرید آزاد درسا فعال شد!";
         els.scratchDoneBtn.classList.remove("hidden");
         launchConfetti();
-        renderSheet();
+        renderStage();
       }
     }
-
-    canvas.onpointerdown = (e) => {
-      drawing = true;
-      canvas.setPointerCapture?.(e.pointerId);
-      scratchAt(e.clientX, e.clientY);
-    };
-    canvas.onpointermove = (e) => {
-      if (drawing) scratchAt(e.clientX, e.clientY);
-    };
-    canvas.onpointerup = () => {
-      drawing = false;
-    };
-    canvas.onpointercancel = () => {
-      drawing = false;
-    };
+    canvas.onpointerdown = (e) => { drawing = true; canvas.setPointerCapture?.(e.pointerId); scratchAt(e.clientX, e.clientY); };
+    canvas.onpointermove = (e) => { if (drawing) scratchAt(e.clientX, e.clientY); };
+    canvas.onpointerup = () => { drawing = false; };
+    canvas.onpointercancel = () => { drawing = false; };
   }
 
-  /* Finale Modal */
   function openFinaleModal() {
-    els.finaleStats.textContent = `⭐ ${toFaDigits(state.completedIds.length)} از ${toFaDigits(STOPS.length)} ایستگاه کریسمسی تکمیل شد · ۱۶ دسامبر ۲۰۲۶`;
+    els.finaleStats.textContent = `👑 سطح ۶: ملکه‌ی ۲۹ سالگی · ${toFa(state.xp)} XP · ۶ از ۶ مهر کریسمسی`;
     els.finaleModal.classList.remove("hidden");
     launchConfetti();
   }
 
-  /* Gentle Christmas Snowfall */
   function startSnow() {
     const canvas = document.getElementById("snow-canvas");
     const ctx = canvas.getContext("2d");
     let w = (canvas.width = window.innerWidth);
     let h = (canvas.height = window.innerHeight);
-
-    const flakes = Array.from({ length: 42 }, () => ({
-      x: Math.random() * w,
-      y: Math.random() * h,
-      r: 1 + Math.random() * 2.4,
-      vy: 0.4 + Math.random() * 0.9,
-      vx: -0.25 + Math.random() * 0.5,
-      a: 0.25 + Math.random() * 0.5,
+    const flakes = Array.from({ length: 40 }, () => ({
+      x: Math.random() * w, y: Math.random() * h,
+      r: 1 + Math.random() * 2.2, vy: 0.4 + Math.random() * 0.85,
+      vx: -0.25 + Math.random() * 0.5, a: 0.22 + Math.random() * 0.48,
     }));
-
-    window.addEventListener("resize", () => {
-      w = canvas.width = window.innerWidth;
-      h = canvas.height = window.innerHeight;
-    });
-
-    function tick() {
+    window.addEventListener("resize", () => { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; });
+    (function tick() {
       ctx.clearRect(0, 0, w, h);
       if (snowEnabled) {
         for (const f of flakes) {
-          f.y += f.vy;
-          f.x += f.vx + Math.sin(f.y * 0.012) * 0.25;
-          if (f.y > h) {
-            f.y = -6;
-            f.x = Math.random() * w;
-          }
-          if (f.x > w) f.x = 0;
-          if (f.x < 0) f.x = w;
-          ctx.beginPath();
-          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(255, 250, 240, ${f.a})`;
-          ctx.fill();
+          f.y += f.vy; f.x += f.vx + Math.sin(f.y * 0.012) * 0.25;
+          if (f.y > h) { f.y = -6; f.x = Math.random() * w; }
+          if (f.x > w) f.x = 0; if (f.x < 0) f.x = w;
+          ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 250, 240, ${f.a})`; ctx.fill();
         }
       }
       requestAnimationFrame(tick);
-    }
-    requestAnimationFrame(tick);
+    })();
   }
 
-  /* Confetti Celebration Burst */
   function launchConfetti() {
     const canvas = document.getElementById("confetti-canvas");
     const ctx = canvas.getContext("2d");
     const w = (canvas.width = window.innerWidth);
     const h = (canvas.height = window.innerHeight);
-    const colors = ["#f6dfaa", "#e5c178", "#d8435d", "#4cc38a", "#ffffff"];
+    const colors = ["#f7e1ad", "#e5c178", "#d8435d", "#4cc38a", "#ffffff"];
     const parts = Array.from({ length: 75 }, () => ({
-      x: w * (0.2 + Math.random() * 0.6),
-      y: h * 0.35,
-      vx: (Math.random() - 0.5) * 11,
-      vy: -6 - Math.random() * 9,
-      size: 4 + Math.random() * 5,
-      rot: Math.random() * Math.PI,
-      vrot: (Math.random() - 0.5) * 0.25,
-      color: colors[Math.floor(Math.random() * colors.length)],
-      life: 95 + Math.random() * 45,
+      x: w * (0.2 + Math.random() * 0.6), y: h * 0.35,
+      vx: (Math.random() - 0.5) * 11, vy: -6 - Math.random() * 9,
+      size: 4 + Math.random() * 5, rot: Math.random() * Math.PI, vrot: (Math.random() - 0.5) * 0.25,
+      color: colors[Math.floor(Math.random() * colors.length)], life: 95 + Math.random() * 45,
     }));
-
-    function frame() {
+    (function frame() {
       ctx.clearRect(0, 0, w, h);
       let alive = false;
       for (const p of parts) {
         if (p.life <= 0) continue;
-        alive = true;
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += 0.26;
-        p.rot += p.vrot;
-        p.life -= 1;
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rot);
-        ctx.globalAlpha = Math.min(1, p.life / 30);
-        ctx.fillStyle = p.color;
-        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
-        ctx.restore();
+        alive = true; p.x += p.vx; p.y += p.vy; p.vy += 0.26; p.rot += p.vrot; p.life -= 1;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.globalAlpha = Math.min(1, p.life / 30); ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65); ctx.restore();
       }
       if (alive) requestAnimationFrame(frame);
       else ctx.clearRect(0, 0, w, h);
-    }
-    requestAnimationFrame(frame);
+    })();
   }
 
   function enterApp() {
@@ -590,60 +533,26 @@
     saveState();
     els.intro.classList.add("hidden");
     els.app.classList.remove("hidden");
-    initMap();
+    connectLiveChannel();
     renderAll();
-    const cur = STOPS.find((s) => s.id === state.selectedId) || STOPS[0];
-    setTimeout(() => {
-      map.invalidateSize();
-      focusOnStop(cur);
-    }, 120);
   }
 
-  /* Bind Events */
-  els.startBtn.addEventListener("click", () => {
-    launchConfetti();
-    enterApp();
-  });
-
-  els.sheetToggle.addEventListener("click", () => {
-    state.sheetMinimized = !state.sheetMinimized;
-    saveState();
-    els.sheet.classList.toggle("minimized", state.sheetMinimized);
-  });
-
-  els.gpsBtn.addEventListener("click", toggleGps);
-
-  els.snowToggleBtn.addEventListener("click", () => {
-    snowEnabled = !snowEnabled;
-    els.snowToggleBtn.classList.toggle("active", snowEnabled);
-  });
-
-  els.starsBtn.addEventListener("click", () => {
-    if (state.completedIds.length === STOPS.length) {
-      openFinaleModal();
-    } else {
-      state.selectedId = state.unlockedUpTo;
-      state.sheetMinimized = false;
-      saveState();
-      renderAll();
-      focusOnStop(STOPS.find((s) => s.id === state.unlockedUpTo));
-    }
-  });
-
+  els.startBtn.addEventListener("click", () => { launchConfetti(); enterApp(); });
+  els.vaultBtn.addEventListener("click", openVaultModal);
+  els.radarBtn.addEventListener("click", toggleRadar);
+  els.snowBtn.addEventListener("click", () => { snowEnabled = !snowEnabled; els.snowBtn.classList.toggle("active", snowEnabled); });
   els.closeScratchBtn.addEventListener("click", () => els.scratchModal.classList.add("hidden"));
   els.scratchDoneBtn.addEventListener("click", () => els.scratchModal.classList.add("hidden"));
+  els.closeVaultBtn.addEventListener("click", () => els.vaultModal.classList.add("hidden"));
   els.closeFinaleBtn.addEventListener("click", () => els.finaleModal.classList.add("hidden"));
-  els.celebrateAgainBtn.addEventListener("click", launchConfetti);
-
-  els.resetQuestBtn.addEventListener("click", () => {
+  els.celebrateBtn.addEventListener("click", launchConfetti);
+  els.resetBtn.addEventListener("click", () => {
     localStorage.removeItem(STORAGE_KEY);
     Object.assign(state, defaultState(), { started: true });
-    els.finaleModal.classList.add("hidden");
+    els.vaultModal.classList.add("hidden");
     renderAll();
-    focusOnStop(STOPS[0]);
   });
 
-  els.snowToggleBtn.classList.add("active");
   startSnow();
   if (state.started) enterApp();
 })();

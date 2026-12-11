@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#08130f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>پنل فرمانده (علی) · تولد درسا 🔑</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { --bg:#08130f; --card:#10251d; --ivory:#fbf6eb; --muted:#c8c0ae; --gold:#e5c178; --green:#2fa36b; --berry:#b83349; }
+    * { box-sizing:border-box; }
+    html { -webkit-tap-highlight-color:transparent; background:var(--bg); color:var(--ivory); font-family:'Vazirmatn',sans-serif; }
+    body { margin:0; padding:calc(1rem + env(safe-area-inset-top,0px)) 0.95rem calc(2rem + env(safe-area-inset-bottom,0px)); max-width:500px; margin-inline:auto; }
+    input, button { font-family:inherit; font-size:16px; touch-action:manipulation; }
+    .hdr { display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem; }
+    .hdr h1 { margin:0; font-size:1.15rem; font-weight:800; }
+    .live-dot { font-size:0.75rem; font-weight:700; padding:0.28rem 0.7rem; border-radius:999px; background:rgba(47,163,107,0.18); border:1px solid rgba(47,163,107,0.5); color:#9ef0c5; }
+    .incoming { border:2px solid #57e09b; background:linear-gradient(145deg,rgba(23,78,52,0.95),rgba(13,44,30,0.95)); border-radius:22px; padding:1.15rem; margin-bottom:1rem; box-shadow:0 16px 36px rgba(0,0,0,0.45); animation:pulse 1.6s infinite; }
+    .incoming.hidden { display:none; }
+    @keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(87,224,155,0.45)} 50%{box-shadow:0 0 0 12px rgba(87,224,155,0)} }
+    .incoming-title { font-size:1rem; font-weight:800; color:#b8f7d6; margin-bottom:0.4rem; }
+    .incoming-sub { font-size:0.84rem; color:var(--ivory); margin-bottom:0.85rem; }
+    .btn { width:100%; border:none; border-radius:14px; padding:0.85rem 1rem; font-weight:800; font-size:0.92rem; cursor:pointer; }
+    .btn:active { transform:scale(0.97); }
+    .btn-approve { background:linear-gradient(135deg,#5ce09e,#268f5c); color:#061a10; }
+    .btn-gold { background:linear-gradient(135deg,#f5da99,#c9963e); color:#161108; }
+    .btn-sm { width:auto; padding:0.5rem 0.85rem; font-size:0.78rem; border-radius:10px; }
+    .btn-outline { background:rgba(255,255,255,0.06); color:var(--ivory); border:1px solid rgba(229,193,120,0.3); text-decoration:none; display:inline-flex; align-items:center; justify-content:center; }
+    .panel { background:var(--card); border:1px solid rgba(229,193,120,0.24); border-radius:20px; padding:1rem; margin-bottom:0.95rem; }
+    .panel h2 { margin:0 0 0.65rem; font-size:0.95rem; color:var(--gold); }
+    .chips { display:flex; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.65rem; }
+    .chip { border:1px solid rgba(229,193,120,0.3); background:rgba(255,255,255,0.05); color:var(--ivory); border-radius:999px; padding:0.4rem 0.75rem; font-size:0.78rem; cursor:pointer; }
+    .whisper-row { display:flex; gap:0.45rem; }
+    .whisper-row input { flex:1; padding:0.68rem 0.85rem; border-radius:12px; border:1px solid rgba(229,193,120,0.3); background:#08130f; color:var(--ivory); }
+    .toast { font-size:0.78rem; color:#9ef0c5; min-height:1.2rem; margin-top:0.45rem; }
+    .stop-row { padding:0.85rem; border-radius:16px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); margin-bottom:0.6rem; }
+    .stop-top { display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.35rem; }
+    .stop-name { font-weight:800; font-size:0.9rem; }
+    .code-badge { direction:ltr; font-size:0.8rem; font-weight:800; color:var(--gold); background:rgba(229,193,120,0.14); border:1px solid rgba(229,193,120,0.35); padding:0.2rem 0.55rem; border-radius:8px; }
+    .stop-addr { font-size:0.76rem; color:var(--muted); margin-bottom:0.55rem; direction:ltr; text-align:right; }
+    .stop-btns { display:flex; gap:0.45rem; flex-wrap:wrap; }
+  </style>
+</head>
+<body>
+  <header class="hdr">
+    <h1>🔑 پنل محرمانه فرمانده (علی)</h1>
+    <span id="conn-badge" class="live-dot">● آنلاین</span>
+  </header>
+
+  <section id="incoming-box" class="incoming hidden">
+    <div id="incoming-title" class="incoming-title">🔔 درسا رسید!</div>
+    <div id="incoming-sub" class="incoming-sub"></div>
+    <button id="approve-live-btn" class="btn btn-approve" type="button">✅ تایید کن و قفل رو روی گوشی درسا باز کن!</button>
+  </section>
+
+  <section class="panel">
+    <h2>💌 ارسال پیام مخفی زنده به گوشی درسا</h2>
+    <div class="chips">
+      <button class="chip" data-msg="🔥 خیلی نزدیکی! چشمت رو تیز کن!" type="button">🔥 خیلی نزدیکی</button>
+      <button class="chip" data-msg="👀 یه نگاه به سمتِ چپت بنداز..." type="button">👀 سمت چپ</button>
+      <button class="chip" data-msg="❤️ چقدر امروز خوشگل شدی درسا!" type="button">❤️ خوشگل شدی</button>
+      <button class="chip" data-msg="📸 الان وقت یه عکسِ تولدی خفنه!" type="button">📸 وقت عکس</button>
+    </div>
+    <div class="whisper-row">
+      <input id="custom-whisper" type="text" placeholder="پیام دلخواهت رو بنویس..." />
+      <button id="send-whisper-btn" class="btn btn-gold btn-sm" type="button">بفرست</button>
+    </div>
+    <div id="gm-toast" class="toast"></div>
+  </section>
+
+  <section class="panel">
+    <h2>🗺️ کل نقشه مخفی برای علی (کدها + تایید دستی)</h2>
+    <div id="stops-list"></div>
+  </section>
+
+  <script src="./stops.js"></script>
+  <script>
+    (function () {
+      const CHANNEL = window.DORSA_CHANNEL;
+      const STOPS = window.DORSA_STOPS || [];
+      let pendingStopId = null;
+
+      const incomingBox = document.getElementById("incoming-box");
+      const incomingTitle = document.getElementById("incoming-title");
+      const incomingSub = document.getElementById("incoming-sub");
+      const approveLiveBtn = document.getElementById("approve-live-btn");
+      const toast = document.getElementById("gm-toast");
+      const connBadge = document.getElementById("conn-badge");
+      const stopsList = document.getElementById("stops-list");
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        setTimeout(() => { if (toast.textContent === msg) toast.textContent = ""; }, 4000);
+      }
+
+      async function sendSignal(payload) {
+        await fetch(`https://ntfy.sh/${CHANNEL}`, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain" },
+          body: JSON.stringify(Object.assign({ ts: Date.now() }, payload)),
+        });
+      }
+
+      stopsList.innerHTML = STOPS.map((s) => {
+        const gmaps = `https://www.google.com/maps/search/?api=1&query=${s.coords[0]},${s.coords[1]}`;
+        return `
+          <div class="stop-row">
+            <div class="stop-top">
+              <div class="stop-name">${s.id}. ${s.reveal.icon} ${s.reveal.nameEn}</div>
+              <span class="code-badge">کد: ${s.code}</span>
+            </div>
+            <div class="stop-addr">${s.reveal.address}</div>
+            <div class="stop-btns">
+              <button class="btn btn-approve btn-sm" data-unlock="${s.id}" type="button">✅ تایید و باز کردن فصل ${s.id}</button>
+              <a class="btn btn-outline btn-sm" href="${gmaps}" target="_blank" rel="noopener">🗺️ مسیر روی مپ علی</a>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      stopsList.querySelectorAll("[data-unlock]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const id = Number(btn.dataset.unlock);
+          await sendSignal({ type: "force_unlock", stopId: id });
+          if (pendingStopId === id) {
+            pendingStopId = null;
+            incomingBox.classList.add("hidden");
+          }
+          showToast(`✅ قفل فصل ${id} روی گوشی درسا باز شد!`);
+        });
+      });
+
+      approveLiveBtn.addEventListener("click", async () => {
+        if (!pendingStopId) return;
+        const id = pendingStopId;
+        await sendSignal({ type: "approve", stopId: id });
+        pendingStopId = null;
+        incomingBox.classList.add("hidden");
+        showToast(`🎉 رسیدن به فصل ${id} تایید شد و روی گوشی درسا باز شد!`);
+      });
+
+      document.querySelectorAll(".chip").forEach((c) => {
+        c.addEventListener("click", async () => {
+          await sendSignal({ type: "whisper", text: c.dataset.msg });
+          showToast("💌 پیام مخفی روی گوشی درسا نمایش داده شد!");
+        });
+      });
+
+      document.getElementById("send-whisper-btn").addEventListener("click", async () => {
+        const inp = document.getElementById("custom-whisper");
+        const txt = inp.value.trim();
+        if (!txt) return;
+        await sendSignal({ type: "whisper", text: txt });
+        inp.value = "";
+        showToast("💌 پیام اختصاصی فرستاده شد!");
+      });
+
+      const sse = new EventSource(`https://ntfy.sh/${CHANNEL}/sse`);
+      sse.onopen = () => { connBadge.textContent = "● متصل به گوشی درسا"; };
+      sse.onerror = () => { connBadge.textContent = "● در حال اتصال مجدد..."; };
+      sse.onmessage = (evt) => {
+        try {
+          const env = JSON.parse(evt.data);
+          if (!env || env.event !== "message" || !env.message) return;
+          const msg = JSON.parse(env.message);
+          if (msg.type === "arrived") {
+            const st = STOPS.find((x) => x.id === Number(msg.stopId));
+            pendingStopId = Number(msg.stopId);
+            incomingTitle.textContent = `🔔 درسا رسید به فصل ${pendingStopId}!`;
+            incomingSub.textContent = st ? `مکان واقعی: ${st.reveal.nameEn} (${st.reveal.address})` : "";
+            incomingBox.classList.remove("hidden");
+            if (navigator.vibrate) navigator.vibrate([180, 80, 180]);
+          }
+        } catch {}
+      };
+    })();
+  </script>
+</body>
+</html>
