@@ -34,7 +34,6 @@
     vaultRank: document.getElementById("vault-rank"),
     topCompassBtn: document.getElementById("top-compass-btn"),
     soundBtn: document.getElementById("sound-btn"),
-    snowBtn: document.getElementById("snow-btn"),
     sealOverlay: document.getElementById("seal-overlay"),
     whisperToast: document.getElementById("whisper-toast"),
     whisperIcon: document.getElementById("whisper-icon"),
@@ -849,7 +848,6 @@
     els.soundBtn.textContent = ui.soundMuted ? "🔇" : "🔊";
     els.soundBtn.classList.toggle("active", !ui.soundMuted);
   });
-  els.snowBtn.addEventListener("click", () => { snowEnabled = !snowEnabled; els.snowBtn.classList.toggle("active", snowEnabled); });
   els.closeScratchBtn.addEventListener("click", () => els.scratchModal.classList.add("hidden"));
   els.scratchDoneBtn.addEventListener("click", () => els.scratchModal.classList.add("hidden"));
   els.closeVaultBtn.addEventListener("click", () => els.vaultModal.classList.add("hidden"));
