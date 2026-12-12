@@ -970,8 +970,41 @@ button, a, [role="button"] {
 
 /* V3 Polish: 44px Touch Targets, RTL Fixes, Checklist, Riddle, Chill Card & Wax Seal */
 html, body { overflow-x: clip; }
-.intro-screen { align-items: flex-start; }
-.intro-card { margin: auto; }
+.intro-screen { display: flex; align-items: center; justify-content: center; overflow-y: auto; overscroll-behavior: contain; }
+.intro-hero, .prologue-hero { margin: auto; width: 100%; max-width: 380px; text-align: center; animation: cardIn 320ms var(--ease-out); }
+.prologue-kicker {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--gold-bright);
+  background: rgba(229, 193, 120, 0.12);
+  border: 1px solid rgba(229, 193, 120, 0.32);
+  border-radius: 999px;
+  padding: 0.32rem 0.9rem;
+  margin-bottom: 0.95rem;
+}
+.prologue-title {
+  margin: 0 0 1.15rem;
+  font-size: 1.75rem;
+  font-weight: 900;
+  color: var(--ivory);
+  line-height: 1.35;
+}
+.prologue-story {
+  text-align: right;
+  margin: 0 0 1.8rem;
+  padding: 1.1rem 1.15rem;
+  border-radius: 20px;
+  border: 1px solid rgba(229, 193, 120, 0.22);
+  background: rgba(16, 37, 29, 0.55);
+  font-size: 0.96rem;
+  line-height: 1.95;
+  color: #e6dfd0;
+}
+.prologue-story p { margin: 0 0 0.85rem; }
+.prologue-story p:last-child { margin-bottom: 0; }
+.prologue-story strong { color: var(--gold-bright); }
+.prologue-whisper { color: var(--gold-bright); font-weight: 700; text-align: center; padding-top: 0.25rem; }
 .rank-pill { min-width: 0; }
 .rank-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hud-icon-btn { min-width: 44px; min-height: 44px; width: 44px; height: 44px; }

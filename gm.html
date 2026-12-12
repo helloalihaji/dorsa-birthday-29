@@ -11,355 +11,153 @@
   <title>پنل فرمانده (علی) · تولد درسا 🔑</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
-    :root { --bg:#08130f; --card:#10251d; --ivory:#fbf6eb; --muted:#c8c0ae; --gold:#e5c178; --gold-b:#f7e1ad; --berry:#b83349; }
+    :root { --bg:#08130f; --card:#10251d; --ivory:#fbf6eb; --muted:#c8c0ae; --gold:#e5c178; --gold-b:#f7e1ad; --green:#5ce09e; --berry:#c83c55; }
     * { box-sizing:border-box; }
     html { -webkit-tap-highlight-color:transparent; -webkit-text-size-adjust:100%; overscroll-behavior:none; background:var(--bg); color:var(--ivory); font-family:'Vazirmatn',sans-serif; overflow-x:clip; }
-    body { margin:0; padding:calc(0.9rem + env(safe-area-inset-top,0px)) max(0.95rem,env(safe-area-inset-right,0px)) calc(2rem + env(safe-area-inset-bottom,0px)) max(0.95rem,env(safe-area-inset-left,0px)); max-width:500px; margin-inline:auto; }
+    body { margin:0; min-height:100dvh; display:flex; flex-direction:column; max-width:500px; margin-inline:auto; padding-top:calc(0.75rem + env(safe-area-inset-top,0px)); padding-bottom:calc(78px + env(safe-area-inset-bottom,0px)); }
     input, button, a { font-family:inherit; font-size:16px; touch-action:manipulation; }
     button, a { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
-    .hdr { display:flex; align-items:center; justify-content:space-between; gap:0.5rem; margin-bottom:0.85rem; }
-    .hdr h1 { margin:0; font-size:1.1rem; font-weight:800; }
-    .hdr-right { display:flex; align-items:center; gap:0.4rem; }
-    .conn { min-height:36px; display:inline-flex; align-items:center; font-size:0.74rem; font-weight:700; padding:0.25rem 0.7rem; border-radius:999px; background:rgba(47,163,107,0.18); border:1px solid rgba(47,163,107,0.5); color:#9ef0c5; cursor:pointer; }
+    .hidden { display:none !important; }
+
+    .hdr { display:flex; align-items:center; justify-content:space-between; gap:0.5rem; padding:0 1rem 0.7rem; }
+    .hdr h1 { margin:0; font-size:1.08rem; font-weight:800; }
+    .conn { min-height:36px; display:inline-flex; align-items:center; font-size:0.74rem; font-weight:700; padding:0.2rem 0.72rem; border-radius:999px; background:rgba(47,163,107,0.18); border:1px solid rgba(47,163,107,0.5); color:#9ef0c5; cursor:pointer; }
     .conn.syncing { background:rgba(229,193,120,0.16); border-color:rgba(229,193,120,0.5); color:var(--gold-b); }
     .conn.offline { background:rgba(248,113,113,0.16); border-color:rgba(248,113,113,0.5); color:#fecaca; }
 
-    /* Live Hero Mirror Card */
-    .hero-card { background:linear-gradient(155deg,#132e23,#0d1f18); border:1.5px solid rgba(229,193,120,0.38); border-radius:22px; padding:1.1rem; margin-bottom:0.9rem; box-shadow:0 16px 38px rgba(0,0,0,0.45); }
-    .hero-card.alert { border-color:#63e6a3; background:linear-gradient(150deg,rgba(20,76,49,0.95),rgba(11,38,25,0.96)); animation:pulse 1.6s infinite; }
-    @keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(99,230,163,0.45)} 50%{box-shadow:0 0 0 12px rgba(99,230,163,0)} }
-    .hero-eyebrow { font-size:0.74rem; font-weight:800; color:var(--gold-b); margin-bottom:0.35rem; }
-    .hero-status { font-size:1.05rem; font-weight:800; margin-bottom:0.3rem; line-height:1.45; }
-    .hero-sub { font-size:0.8rem; color:var(--muted); margin-bottom:0.85rem; line-height:1.6; }
-    .hero-meta-row { display:flex; align-items:center; justify-content:space-between; gap:0.5rem; margin-top:0.65rem; flex-wrap:wrap; }
+    .main-view { flex:1; padding:0 1rem 1rem; overflow-y:auto; overscroll-behavior:contain; }
 
-    .btn { width:100%; min-height:48px; border:none; border-radius:14px; padding:0.85rem 1rem; font-weight:800; font-size:0.93rem; cursor:pointer; transition:transform 110ms ease; display:inline-flex; align-items:center; justify-content:center; gap:0.4rem; }
+    /* Horizontal 6-Step Stage Stepper */
+    .stepper { display:grid; grid-template-columns:repeat(6,1fr); gap:0.4rem; margin-bottom:0.9rem; }
+    .step-node {
+      min-height:52px; border-radius:14px; border:1px solid rgba(255,255,255,0.12);
+      background:rgba(16,37,29,0.75); color:var(--muted);
+      display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0.12rem;
+      cursor:pointer; transition:transform 110ms ease, border-color 160ms ease, opacity 160ms ease;
+    }
+    .step-node:active { transform:scale(0.95); }
+    .step-node .s-ico { font-size:1.05rem; line-height:1; }
+    .step-node .s-num { font-size:0.68rem; font-weight:800; }
+    .step-node.live { border-color:var(--gold-b); background:rgba(229,193,120,0.16); color:var(--gold-b); }
+    .step-node.selected { box-shadow:0 0 0 2px var(--gold-b); border-color:var(--gold-b); color:var(--ivory); }
+    .step-node.done { opacity:0.48; border-color:rgba(92,224,158,0.4); background:rgba(47,163,107,0.12); color:#a8f0ca; }
+    .step-node.done.selected { opacity:1; }
+
+    /* Single Focused Stage Card */
+    .stage-card { background:linear-gradient(155deg,#132e23,#0d1f18); border:1.5px solid rgba(229,193,120,0.34); border-radius:24px; padding:1.15rem; box-shadow:0 16px 40px rgba(0,0,0,0.45); }
+    .stage-card.alert { border-color:var(--green); background:linear-gradient(150deg,rgba(20,76,49,0.95),rgba(11,38,25,0.96)); animation:pulse 1.6s infinite; }
+    @keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(92,224,158,0.45)} 50%{box-shadow:0 0 0 12px rgba(92,224,158,0)} }
+
+    .st-top { display:flex; align-items:center; justify-content:space-between; gap:0.5rem; margin-bottom:0.45rem; }
+    .st-pill { font-size:0.74rem; font-weight:800; color:var(--gold-b); background:rgba(229,193,120,0.14); border:1px solid rgba(229,193,120,0.32); border-radius:999px; padding:0.22rem 0.68rem; }
+    .st-pill.done { color:#a8f0ca; background:rgba(47,163,107,0.2); border-color:rgba(92,224,158,0.45); }
+    .st-title { margin:0 0 0.2rem; font-size:1.3rem; font-weight:900; }
+    .st-addr { font-size:0.78rem; color:var(--muted); direction:ltr; text-align:right; margin-bottom:0.85rem; }
+
+    /* Sub-step Clue Track inside focused stage */
+    .substeps { display:flex; flex-direction:column; gap:0.42rem; margin-bottom:1rem; }
+    .substep { display:flex; align-items:center; justify-content:space-between; gap:0.6rem; padding:0.6rem 0.78rem; border-radius:13px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); font-size:0.82rem; }
+    .substep.open { border-color:rgba(229,193,120,0.45); background:rgba(229,193,120,0.1); color:var(--ivory); }
+    .substep.done { opacity:0.52; border-color:rgba(92,224,158,0.3); }
+    .substep-tag { font-size:0.72rem; font-weight:800; white-space:nowrap; color:var(--gold-b); }
+
+    .btn { width:100%; min-height:52px; border:none; border-radius:15px; padding:0.85rem 1rem; font-weight:800; font-size:0.95rem; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:0.45rem; transition:transform 110ms ease; }
     .btn:active { transform:scale(0.97); }
-    .btn-primary-tall { min-height:56px; font-size:0.98rem; }
     .btn-approve { background:linear-gradient(135deg,#63e6a3,#34b374); color:#03120a; }
     .btn-gold { background:linear-gradient(135deg,#f6dfaa,#c9963e); color:#161108; }
     .btn-berry { background:linear-gradient(135deg,#d2425b,#962236); color:#fff; }
     .btn-danger { background:rgba(220,38,38,0.18); border:1px solid rgba(248,113,113,0.45); color:#fecaca; }
-    .btn-sm { width:auto; min-height:44px; padding:0.52rem 0.85rem; font-size:0.78rem; border-radius:11px; }
     .btn-outline { background:rgba(255,255,255,0.06); color:var(--ivory); border:1px solid rgba(229,193,120,0.3); text-decoration:none; }
+    .btn-sm { width:auto; min-height:44px; padding:0.5rem 0.85rem; font-size:0.8rem; border-radius:12px; }
 
-    .panel { background:var(--card); border:1px solid rgba(229,193,120,0.22); border-radius:20px; padding:1rem; margin-bottom:0.85rem; }
-    .panel h2 { margin:0 0 0.65rem; font-size:0.94rem; color:var(--gold); }
-    .chips { display:flex; flex-wrap:wrap; gap:0.42rem; margin-bottom:0.65rem; }
-    .chip { min-height:44px; border:1px solid rgba(229,193,120,0.3); background:rgba(255,255,255,0.05); color:var(--ivory); border-radius:999px; padding:0.42rem 0.82rem; font-size:0.8rem; cursor:pointer; transition:transform 110ms ease; }
-    .chip:active { transform:scale(0.95); }
-    .whisper-row { display:flex; gap:0.45rem; }
-    .whisper-row input { flex:1; min-height:44px; padding:0.65rem 0.85rem; border-radius:12px; border:1px solid rgba(229,193,120,0.3); background:#08130f; color:var(--ivory); }
-    .toast { font-size:0.8rem; min-height:1.25rem; margin-top:0.5rem; color:#9ef0c5; line-height:1.5; }
+    .meta-bar { display:flex; align-items:center; justify-content:space-between; gap:0.5rem; margin-top:0.85rem; flex-wrap:wrap; }
+    .code-badge { direction:ltr; white-space:nowrap; font-size:0.75rem; font-weight:800; color:var(--gold-b); background:rgba(229,193,120,0.12); border:1px solid rgba(229,193,120,0.3); padding:0.25rem 0.6rem; border-radius:9px; }
+
+    .toast { font-size:0.82rem; min-height:1.3rem; margin-top:0.7rem; text-align:center; color:#9ef0c5; }
     .toast.err { color:#fca5a5; }
 
-    /* Stops List — Completed items sink to bottom & dim */
-    .stop-row { padding:0.88rem; border-radius:16px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.09); margin-bottom:0.6rem; transition:opacity 240ms ease; }
-    .stop-row.active-row { border-color:var(--gold); background:rgba(229,193,120,0.08); }
-    .stop-row.done-row { opacity:0.45; border-style:dashed; background:rgba(255,255,255,0.02); }
-    .stop-top { display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem; margin-bottom:0.35rem; }
-    .stop-name { font-weight:800; font-size:0.88rem; line-height:1.45; }
-    .codes-col { display:flex; flex-direction:column; align-items:flex-end; gap:0.22rem; flex-shrink:0; }
-    .code-badge { direction:ltr; white-space:nowrap; font-size:0.74rem; font-weight:800; color:var(--gold-b); background:rgba(229,193,120,0.14); border:1px solid rgba(229,193,120,0.34); padding:0.18rem 0.52rem; border-radius:8px; }
-    .done-pill { font-size:0.7rem; font-weight:800; color:#a8f0ca; background:rgba(57,160,110,0.2); border-radius:999px; padding:0.15rem 0.5rem; white-space:nowrap; }
-    .stop-addr { font-size:0.75rem; color:var(--muted); margin-bottom:0.55rem; direction:ltr; text-align:right; }
-    .stop-btns { display:flex; gap:0.42rem; flex-wrap:wrap; }
-    .divider-label { font-size:0.74rem; color:var(--muted); margin:0.9rem 0 0.5rem; display:flex; align-items:center; gap:0.5rem; }
-    .divider-label::after { content:""; flex:1; height:1px; background:rgba(255,255,255,0.1); }
-    .toggle-row { display:flex; align-items:center; justify-content:space-between; gap:0.6rem; font-size:0.8rem; color:var(--muted); margin-bottom:0.7rem; padding:0.55rem 0.75rem; border-radius:12px; background:rgba(255,255,255,0.04); }
+    /* Whisper Tab */
+    .panel { background:var(--card); border:1px solid rgba(229,193,120,0.22); border-radius:22px; padding:1.1rem; margin-bottom:0.85rem; }
+    .panel h2 { margin:0 0 0.75rem; font-size:1rem; color:var(--gold-b); }
+    .chips { display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; margin-bottom:0.85rem; }
+    .chip { min-height:48px; border:1px solid rgba(229,193,120,0.3); background:rgba(255,255,255,0.05); color:var(--ivory); border-radius:14px; padding:0.5rem 0.7rem; font-size:0.82rem; font-weight:700; cursor:pointer; }
+    .chip:active { transform:scale(0.96); }
+    .whisper-row { display:flex; gap:0.45rem; }
+    .whisper-row input { flex:1; min-height:48px; padding:0.65rem 0.9rem; border-radius:14px; border:1px solid rgba(229,193,120,0.3); background:#08130f; color:var(--ivory); }
+
+    /* Fixed Bottom Navigation */
+    .bottom-nav {
+      position:fixed; left:0; right:0; bottom:0; z-index:40;
+      max-width:500px; margin:0 auto;
+      display:grid; grid-template-columns:repeat(3,1fr);
+      padding:0.45rem 0.75rem calc(0.45rem + env(safe-area-inset-bottom,0px));
+      background:rgba(10,24,19,0.95); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+      border-top:1px solid rgba(229,193,120,0.26);
+    }
+    .nav-tab {
+      min-height:48px; border:none; background:transparent; color:var(--muted);
+      display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0.15rem;
+      font-size:0.74rem; font-weight:700; border-radius:14px; cursor:pointer;
+    }
+    .nav-tab .n-ico { font-size:1.25rem; line-height:1; }
+    .nav-tab.active { color:var(--gold-b); background:rgba(229,193,120,0.12); }
   </style>
 </head>
 <body>
   <header class="hdr">
     <h1>🔑 پنل فرمانده (علی)</h1>
-    <div class="hdr-right">
-      <button id="conn-badge" class="conn" type="button">● متصل</button>
-    </div>
+    <button id="conn-badge" class="conn" type="button">● متصل</button>
   </header>
 
-  <section id="hero-box" class="hero-card"></section>
+  <main class="main-view">
+    <!-- TAB 1: Stages Stepper + Single Stage View -->
+    <section id="tab-stages">
+      <div id="gm-stepper" class="stepper" role="tablist" aria-label="مراحل ۶گانه"></div>
+      <div id="stage-focus"></div>
+      <div id="gm-toast" class="toast"></div>
+    </section>
 
-  <section class="panel">
-    <h2>💌 پیام مخفی زنده به گوشی درسا</h2>
-    <div class="chips">
-      <button class="chip" data-msg="🔥 خیلی نزدیکی! چشمت رو تیز کن!" type="button">🔥 خیلی نزدیکی</button>
-      <button class="chip" data-msg="👀 یه نگاه به سمتِ چپت بنداز..." type="button">👀 سمت چپ</button>
-      <button class="chip" data-msg="❤️ چقدر امروز خوشگل شدی درسا!" type="button">❤️ خوشگل شدی</button>
-      <button class="chip" data-msg="📸 الان وقت یه عکسِ خفنه!" type="button">📸 وقت عکس</button>
-    </div>
-    <div class="whisper-row">
-      <input id="custom-whisper" type="text" enterkeyhint="send" placeholder="پیام دلخواهت رو بنویس..." />
-      <button id="send-whisper-btn" class="btn btn-gold btn-sm" type="button">بفرست</button>
-    </div>
-    <div id="gm-toast" class="toast"></div>
-  </section>
+    <!-- TAB 2: Live Whispers -->
+    <section id="tab-whisper" class="hidden">
+      <div class="panel">
+        <h2>💌 ارسال نجوای مخفی به گوشی درسا</h2>
+        <div class="chips">
+          <button class="chip" data-msg="🔥 خیلی نزدیکی! چشمت رو تیز کن!" type="button">🔥 خیلی نزدیکی</button>
+          <button class="chip" data-msg="👀 یه نگاه به سمتِ چپت بنداز..." type="button">👀 سمت چپ</button>
+          <button class="chip" data-msg="❤️ چقدر امروز خوشگل شدی درسا!" type="button">❤️ خوشگل شدی</button>
+          <button class="chip" data-msg="📸 الان وقت یه عکسِ خفنه!" type="button">📸 وقت عکس</button>
+        </div>
+        <div class="whisper-row">
+          <input id="custom-whisper" type="text" enterkeyhint="send" placeholder="پیام دلخواهت رو بنویس..." />
+          <button id="send-whisper-btn" class="btn btn-gold btn-sm" type="button">بفرست</button>
+        </div>
+        <div id="whisper-toast-gm" class="toast"></div>
+      </div>
+    </section>
 
-  <section class="panel">
-    <h2>🗺️ کنترل مراحل (انجام‌شده‌ها میرن پایین و کمرنگ میشن)</h2>
-    <label class="toggle-row">
-      <span>حالت قطره‌چکانی سرنخ‌ها (هر سرنخ با اجازه تو باز بشه)</span>
-      <input id="drip-toggle" type="checkbox" style="width:20px;height:20px;accent-color:#e5c178;" />
-    </label>
-    <div id="stops-list"></div>
-  </section>
+    <!-- TAB 3: Settings & Reset -->
+    <section id="tab-settings" class="hidden">
+      <div class="panel">
+        <h2>⚙️ مدیریت و ریست بازی</h2>
+        <p style="margin:0 0 0.85rem;font-size:0.84rem;color:var(--muted);line-height:1.7;">
+          با ریست کردن، هر دو گوشی (علی و درسا) به صورت کامل به قدم اول برمی‌گردند.
+        </p>
+        <button id="reset-game-btn" class="btn btn-danger" type="button">🔄 ریست کامل بازی روی هر دو گوشی</button>
+        <div id="settings-toast" class="toast"></div>
+      </div>
+    </section>
+  </main>
 
-  <section class="panel">
-    <h2>⚙️ تنظیمات بازی (فقط در اختیار علی)</h2>
-    <button id="reset-game-btn" class="btn btn-danger" type="button">🔄 ریست کامل بازی روی هر دو گوشی (برای تست)</button>
-  </section>
+  <nav class="bottom-nav" aria-label="ناوبری پنل علی">
+    <button class="nav-tab active" data-tab="stages" type="button"><span class="n-ico">🧭</span><span>مراحل</span></button>
+    <button class="nav-tab" data-tab="whisper" type="button"><span class="n-ico">💌</span><span>پیام مخفی</span></button>
+    <button class="nav-tab" data-tab="settings" type="button"><span class="n-ico">⚙️</span><span>تنظیمات</span></button>
+  </nav>
 
   <script src="./stops.js"></script>
   <script src="./sync.js"></script>
-  <script>
-    (function () {
-      const STOPS = window.DORSA_STOPS || [];
-      const SPECIAL = window.DORSA_SPECIAL_CODES || {};
-      let derived = window.DorsaSync.deriveState([], []);
-      let armNextChapter = null;
-      let armReset = false;
-
-      const heroBox = document.getElementById("hero-box");
-      const stopsList = document.getElementById("stops-list");
-      const connBadge = document.getElementById("conn-badge");
-      const toastEl = document.getElementById("gm-toast");
-      const dripToggle = document.getElementById("drip-toggle");
-      const resetBtn = document.getElementById("reset-game-btn");
-
-      function showToast(msg, isErr) {
-        toastEl.textContent = msg;
-        toastEl.className = isErr ? "toast err" : "toast";
-      }
-
-      async function sendCmd(payload, fallbackCode) {
-        const res = await engine.send(Object.assign({ sender: "gm" }, payload));
-        if (!res.ok) {
-          showToast(`⚠️ خطا در ارسال اینترنتی! کد آفلاین رو به درسا بگو: ${fallbackCode || "—"}`, true);
-          return false;
-        }
-        return true;
-      }
-
-      function renderHero() {
-        const ch = derived.currentChapter;
-        const stop = STOPS.find((s) => s.id === ch);
-        const nextStop = STOPS.find((s) => s.id === ch + 1);
-        const isAlert = !!derived.pendingArrivalChapter;
-        heroBox.className = isAlert ? "hero-card alert" : "hero-card";
-
-        let eyebrow = "📡 وضعیت زنده گوشی درسا";
-        let status = "";
-        let sub = "";
-        let btnHtml = "";
-        let extraBtn = "";
-        let activeForMap = stop || STOPS[0];
-        let codeDisplay = "";
-
-        if (ch === 0 || derived.phase === "waiting_start") {
-          status = "🕯️ درسا منتظرِ فرمان شروع توئه!";
-          sub = "وقتی آماده حرکت به سمتِ مکان اول (Lumen Coffee 1936) شدین، دکمه زیر رو بزن تا فصل ۱ باز بشه.";
-          btnHtml = `<button id="hero-cta" class="btn btn-gold btn-primary-tall" data-act="start" data-ch="1" type="button">🚀 شروع فصل ۱ · Lumen Coffee 1936</button>`;
-          codeDisplay = `کد شروع ۱: ${STOPS[0].startCode}`;
-        } else if (derived.phase === "waiting_arrival" || derived.pendingArrivalChapter === ch) {
-          eyebrow = "🔔 درخواست تایید از گوشی درسا!";
-          status = `درسا میگه رسید به فصل ${ch}: ${stop.reveal.icon} ${stop.reveal.nameEn}`;
-          sub = `آدرس: ${stop.reveal.address}`;
-          btnHtml = `<button id="hero-cta" class="btn btn-approve btn-primary-tall" data-act="approve" data-ch="${ch}" type="button">✅ تایید رسیدن و باز کردن راز فصل ${ch}!</button>`;
-          codeDisplay = `کد رسیدن: ${stop.arriveCode}`;
-        } else if (derived.phase === "clues") {
-          const totalClues = stop.clues.length;
-          const openClues = derived.unlockedClueIndex + 1;
-          status = `🚶‍♀️ در مسیر فصل ${ch}: ${stop.reveal.icon} ${stop.reveal.nameEn}`;
-          sub = `سرنخ‌های باز شده: ${openClues} از ${totalClues} · آدرس: ${stop.reveal.address}`;
-          if (openClues < totalClues) {
-            btnHtml = `<button id="hero-cta" class="btn btn-gold btn-primary-tall" data-act="clue" data-ch="${ch}" data-clue="${openClues}" type="button">🔓 باز کردن سرنخ ${openClues + 1} از ${totalClues}</button>`;
-            extraBtn = `<button class="btn btn-approve btn-sm" data-act="approve" data-ch="${ch}" type="button">✅ تایید رسیدن</button>`;
-          } else {
-            btnHtml = `<button id="hero-cta" class="btn btn-approve btn-primary-tall" data-act="approve" data-ch="${ch}" type="button">✅ تایید رسیدن به فصل ${ch} (باز کردن راز)</button>`;
-          }
-          codeDisplay = `کد رسیدن: ${stop.arriveCode}`;
-        } else if (derived.phase === "revealed") {
-          if (ch === 3 && !derived.scratchUnlocked) {
-            status = `🛍️ داخل ${stop.reveal.nameEn} · کارت طلایی هنوز قفله!`;
-            sub = "هر لحظه توی مغازه خواستی سورپرایزش کنی، دکمه زیر رو بزن تا کارت طلایی خرید آزاد باز بشه!";
-            btnHtml = `<button id="hero-cta" class="btn btn-berry btn-primary-tall" data-act="scratch" type="button">🎁 باز کردن کارت طلایی خرید آزاد درسا!</button>`;
-            codeDisplay = `کد کارت طلایی: ${SPECIAL.scratch}`;
-          } else if (ch === 6 && !derived.finaleUnlocked) {
-            status = `🍷 داخل ${stop.reveal.nameEn} · نامه عاشقانه فینال آماده‌ست!`;
-            sub = "وقتی پای میز نشستین و واین اومد، بزن تا نامه ۲۹ سالگی روی گوشیش باز بشه ❤️";
-            btnHtml = `<button id="hero-cta" class="btn btn-berry btn-primary-tall" data-act="finale" type="button">❤️ باز کردن نامه عاشقانه ۲۹ سالگی!</button>`;
-            codeDisplay = `کد نامه فینال: ${SPECIAL.finale}`;
-          } else if (nextStop) {
-            activeForMap = nextStop;
-            const armed = armNextChapter === nextStop.id;
-            status = `✨ داخل فصل ${ch} (${stop.reveal.nameEn}) — فصل بعدی قفله`;
-            sub = `هر وقت آماده حرکت به سمت ${nextStop.reveal.nameEn} شدین، قفل فصل ${nextStop.id} رو باز کن.`;
-            btnHtml = `<button id="hero-cta" class="btn ${armed ? "btn-berry" : "btn-gold"} btn-primary-tall" data-act="start" data-ch="${nextStop.id}" type="button">${
-              armed ? `⚡ مطمئنی؟ دوباره بزن تا فصل ${nextStop.id} باز بشه!` : `🚀 اجازه حرکت · باز کردن فصل ${nextStop.id} (${nextStop.reveal.nameEn})`
-            }</button>`;
-            codeDisplay = `کد شروع ${nextStop.id}: ${nextStop.startCode}`;
-          } else {
-            status = "👑 تمام ۶ فصل با موفقیت کامل شد!";
-            sub = "تولد ۲۹ سالگی درسا مبارک! 🍷🎄✨";
-            btnHtml = `<button id="hero-cta" class="btn btn-gold btn-primary-tall" data-act="whisper_cheers" type="button">🎉 فرستادن پیام تبریک فینال!</button>`;
-            codeDisplay = "۶ / ۶";
-          }
-        }
-
-        const gmaps = `https://www.google.com/maps/search/?api=1&query=${activeForMap.coords[0]},${activeForMap.coords[1]}`;
-        heroBox.innerHTML = `
-          <div class="hero-eyebrow">${eyebrow}</div>
-          <div class="hero-status">${status}</div>
-          <div class="hero-sub">${sub}</div>
-          ${btnHtml}
-          <div class="hero-meta-row">
-            <span class="code-badge">${codeDisplay}</span>
-            <div style="display:flex;gap:0.4rem;">
-              ${extraBtn}
-              <a class="btn btn-outline btn-sm" href="${gmaps}" target="_blank" rel="noopener">🗺️ مپ علی</a>
-            </div>
-          </div>
-        `;
-
-        heroBox.querySelectorAll("[data-act]").forEach((btn) => {
-          btn.addEventListener("click", () => handleAction(btn.dataset.act, Number(btn.dataset.ch || 0), Number(btn.dataset.clue || 0), true));
-        });
-      }
-
-      function renderStopsList() {
-        const pending = STOPS.filter((s) => !derived.completedChapters.includes(s.id));
-        const done = STOPS.filter((s) => derived.completedChapters.includes(s.id));
-
-        const cardHtml = (s, isDone) => {
-          const isCur = s.id === derived.currentChapter;
-          const gmaps = `https://www.google.com/maps/search/?api=1&query=${s.coords[0]},${s.coords[1]}`;
-          const specialBtn =
-            s.id === 3 && !derived.scratchUnlocked
-              ? `<button class="btn btn-berry btn-sm" data-act="scratch" type="button">🎁 کارت طلایی (${SPECIAL.scratch})</button>`
-              : s.id === 6 && !derived.finaleUnlocked
-              ? `<button class="btn btn-berry btn-sm" data-act="finale" type="button">❤️ نامه فینال (${SPECIAL.finale})</button>`
-              : "";
-          return `
-            <div class="stop-row ${isDone ? "done-row" : isCur ? "active-row" : ""}">
-              <div class="stop-top">
-                <div class="stop-name">${s.id}. ${s.reveal.icon} ${s.reveal.nameEn}</div>
-                <div class="codes-col">
-                  ${isDone ? `<span class="done-pill">✓ تکمیل شد</span>` : ""}
-                  <span class="code-badge">شروع: ${s.startCode} · رسیدن: ${s.arriveCode}</span>
-                </div>
-              </div>
-              <div class="stop-addr">${s.reveal.address}</div>
-              <div class="stop-btns">
-                ${!isDone ? `<button class="btn btn-gold btn-sm" data-act="start_direct" data-ch="${s.id}" type="button">🚀 باز کردن فصل ${s.id}</button>` : ""}
-                ${!isDone ? `<button class="btn btn-approve btn-sm" data-act="approve" data-ch="${s.id}" type="button">✅ تایید رسیدن</button>` : ""}
-                ${specialBtn}
-                <a class="btn btn-outline btn-sm" href="${gmaps}" target="_blank" rel="noopener">🗺️ مپ</a>
-              </div>
-            </div>
-          `;
-        };
-
-        let html = pending.map((s) => cardHtml(s, false)).join("");
-        if (done.length) {
-          html += `<div class="divider-label">تکمیل‌شده‌ها (${done.length})</div>`;
-          html += done.map((s) => cardHtml(s, true)).join("");
-        }
-        stopsList.innerHTML = html;
-
-        stopsList.querySelectorAll("[data-act]").forEach((btn) => {
-          btn.addEventListener("click", () => handleAction(btn.dataset.act, Number(btn.dataset.ch || 0), 0, false));
-        });
-      }
-
-      async function handleAction(act, ch, clueIdx, requireArmOnNext) {
-        const stop = STOPS.find((s) => s.id === ch);
-        if (act === "start" && requireArmOnNext && derived.phase === "revealed") {
-          if (armNextChapter !== ch) {
-            armNextChapter = ch;
-            renderHero();
-            setTimeout(() => { if (armNextChapter === ch) { armNextChapter = null; renderHero(); } }, 4500);
-            return;
-          }
-          armNextChapter = null;
-        }
-        if (act === "start" || act === "start_direct") {
-          const mode = dripToggle.checked ? "step" : "all";
-          if (await sendCmd({ type: "start_chapter", chapter: ch, clueMode: mode, force: true }, stop?.startCode)) {
-            showToast(`🚀 فصل ${ch} روی گوشی درسا باز شد!`);
-          }
-        } else if (act === "clue") {
-          if (await sendCmd({ type: "unlock_clue", chapter: ch, clueIndex: clueIdx }, stop?.arriveCode)) {
-            showToast(`🔓 سرنخ ${clueIdx + 1} باز شد!`);
-          }
-        } else if (act === "approve") {
-          if (await sendCmd({ type: "approve_arrival", chapter: ch }, stop?.arriveCode)) {
-            showToast(`✅ رسیدن به فصل ${ch} تایید شد!`);
-          }
-        } else if (act === "scratch") {
-          if (await sendCmd({ type: "unlock_scratch" }, SPECIAL.scratch)) {
-            showToast("🎁 کارت طلایی خرید آزاد روی گوشی درسا باز شد!");
-          }
-        } else if (act === "finale") {
-          if (await sendCmd({ type: "unlock_finale" }, SPECIAL.finale)) {
-            showToast("❤️ نامه عاشقانه فینال روی گوشی درسا باز شد!");
-          }
-        } else if (act === "whisper_cheers") {
-          if (await sendCmd({ type: "whisper", text: "🍷 به سلامتیِ ۲۹ سالگیِ قشنگ‌ترین همسفر دنیا! تولدت مبارک درسا جان ❤️" })) {
-            showToast("💌 پیام فینال ارسال شد!");
-          }
-        }
-      }
-
-      document.querySelectorAll(".chip").forEach((c) => {
-        c.addEventListener("click", async () => {
-          if (await sendCmd({ type: "whisper", text: c.dataset.msg })) showToast("💌 پیام مخفی روی گوشی درسا رفت!");
-        });
-      });
-
-      const sendCustom = async () => {
-        const inp = document.getElementById("custom-whisper");
-        const txt = inp.value.trim();
-        if (!txt) return;
-        if (await sendCmd({ type: "whisper", text: txt })) { inp.value = ""; showToast("💌 پیام اختصاصی فرستاده شد!"); }
-      };
-      document.getElementById("send-whisper-btn").addEventListener("click", sendCustom);
-      document.getElementById("custom-whisper").addEventListener("keydown", (e) => { if (e.key === "Enter") sendCustom(); });
-
-      resetBtn.addEventListener("click", async () => {
-        if (!armReset) {
-          armReset = true;
-          resetBtn.textContent = "⚠️ مطمئنی؟ دوباره بزن تا بازی کاملاً ریست بشه!";
-          setTimeout(() => { armReset = false; resetBtn.textContent = "🔄 ریست کامل بازی روی هر دو گوشی (برای تست)"; }, 4500);
-          return;
-        }
-        armReset = false;
-        resetBtn.textContent = "🔄 ریست کامل بازی روی هر دو گوشی (برای تست)";
-        if (await sendCmd({ type: "reset_game", resetNonce: Date.now() })) {
-          showToast("🔄 بازی روی هر دو گوشی از نو ریست شد!");
-        }
-      });
-
-      connBadge.addEventListener("click", () => engine.resyncHard());
-
-      const engine = window.DorsaSync.createEngine({
-        onStatus: (s) => {
-          connBadge.className = s === "online" ? "conn" : s === "offline" ? "conn offline" : "conn syncing";
-          connBadge.textContent = s === "online" ? "● متصل" : s === "offline" ? "● آفلاین" : "● همگام‌سازی...";
-        },
-        onEvents: (events, isHydration) => {
-          const prevPending = derived.pendingArrivalChapter;
-          derived = window.DorsaSync.deriveState(events, []);
-          renderHero();
-          renderStopsList();
-          if (!isHydration && derived.pendingArrivalChapter && derived.pendingArrivalChapter !== prevPending) {
-            if (navigator.vibrate) navigator.vibrate([180, 80, 180]);
-          }
-        },
-      });
-
-      engine.start();
-    })();
-  </script>
+  <script src="./gm.js"></script>
 </body>
 </html>

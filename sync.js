@@ -43,7 +43,7 @@ window.DorsaSync = (function () {
           if (st.completedChapters.includes(ch) && !m.force) return;
           st.currentChapter = ch;
           st.phase = "clues";
-          st.unlockedClueIndex = m.clueMode === "step" ? 0 : stop.clues.length - 1;
+          st.unlockedClueIndex = m.clueMode === "all" ? stop.clues.length - 1 : 0;
           st.pendingArrivalChapter = null;
         } else if (m.type === "unlock_clue" && stop && st.currentChapter === ch) {
           const idx = Number(m.clueIndex);

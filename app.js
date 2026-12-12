@@ -24,6 +24,8 @@
 
   const els = {
     intro: document.getElementById("intro-screen"),
+    prologue: document.getElementById("prologue-screen"),
+    enterStoryBtn: document.getElementById("enter-story-btn"),
     app: document.getElementById("app-shell"),
     startBtn: document.getElementById("start-quest-btn"),
     stampsCount: document.getElementById("stamps-count"),
@@ -386,12 +388,11 @@
       const isTaxiClue = clue.type === "taxi";
       let nextBtnHtml = "";
       if (!isLastOpen) {
-        const lbl = clue.nextLabel || "سرنخ بعدی ←";
-        nextBtnHtml = `<button class="btn-gold btn-hero" id="next-clue-btn" type="button">${lbl}</button>`;
+        nextBtnHtml = `<button class="btn-gold btn-hero" id="next-clue-btn" type="button">سرنخ بعدی ←</button>`;
       } else if (allCluesOpen) {
         nextBtnHtml = `<button class="btn-gold btn-hero" id="arrived-btn" type="button">رسیدیم! 🔑</button>`;
       } else {
-        nextBtnHtml = `<div class="time-pill" style="margin:0 auto;">✨ سرنخ بعدی به‌زودی...</div>`;
+        nextBtnHtml = "";
       }
 
       let centerBodyHtml = "";
@@ -738,6 +739,7 @@
       Object.assign(ui, defaultUi(), { resetId: next.resetId });
       saveUi();
       els.app.classList.add("hidden");
+      els.prologue.classList.add("hidden");
       els.intro.classList.remove("hidden");
     }
     const prev = prevDerived;
@@ -833,11 +835,17 @@
   });
 
   els.startBtn.addEventListener("click", () => {
-    ui.introDismissed = true; saveUi();
     requestCompassPermission();
     ensureRadarStarted();
-    SoundFX.clueStep(); launchConfetti();
-    els.intro.classList.add("hidden"); els.app.classList.remove("hidden");
+    SoundFX.clueStep();
+    els.intro.classList.add("hidden");
+    els.prologue.classList.remove("hidden");
+  });
+  els.enterStoryBtn.addEventListener("click", () => {
+    ui.introDismissed = true; saveUi();
+    SoundFX.waxBreak(); launchConfetti();
+    els.prologue.classList.add("hidden");
+    els.app.classList.remove("hidden");
     renderHud(); renderStage();
   });
   els.vaultBtn.addEventListener("click", openVaultModal);
