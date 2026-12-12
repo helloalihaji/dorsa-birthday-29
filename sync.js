@@ -30,6 +30,7 @@ window.DorsaSync = (function () {
       finaleUnlocked: false,
       pendingArrivalChapter: null,
       pendingArrivalAt: 0,
+      playerReadyToStart: false,
       lastWhisper: null,
     };
 
@@ -45,6 +46,7 @@ window.DorsaSync = (function () {
           st.phase = "clues";
           st.unlockedClueIndex = m.clueMode === "all" ? stop.clues.length - 1 : 0;
           st.pendingArrivalChapter = null;
+          st.playerReadyToStart = false;
         } else if (m.type === "unlock_clue" && stop && st.currentChapter === ch) {
           const idx = Number(m.clueIndex);
           st.unlockedClueIndex = Math.max(
@@ -66,7 +68,9 @@ window.DorsaSync = (function () {
           st.lastWhisper = { id: envId, text: m.text, time: envTime || Math.floor(Date.now() / 1000) };
         }
       } else if (m.sender === "player") {
-        if (m.type === "arrived" && stop && !st.completedChapters.includes(ch)) {
+        if (m.type === "ready_to_start" && st.currentChapter === 0) {
+          st.playerReadyToStart = true;
+        } else if (m.type === "arrived" && stop && !st.completedChapters.includes(ch)) {
           st.pendingArrivalChapter = ch;
           st.pendingArrivalAt = envTime || Math.floor(Date.now() / 1000);
           if (st.currentChapter === ch && st.phase === "clues") {

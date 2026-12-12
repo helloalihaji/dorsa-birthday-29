@@ -72,8 +72,10 @@
     const openIdx = isLive ? derived.unlockedClueIndex : -1;
     const gmaps = `https://www.google.com/maps/search/?api=1&query=${stop.coords[0]},${stop.coords[1]}`;
 
+    const isReadyStart = stop.id === 1 && derived.currentChapter === 0 && derived.playerReadyToStart;
     let statusPill = "🔒 هنوز شروع نشده";
     if (done) statusPill = "✓ تکمیل شده";
+    else if (isReadyStart) statusPill = "🔔 درسا قصه رو خوند و آماده‌ست!";
     else if (isWaitingArr) statusPill = "🔔 درسا رسید! منتظر تایید";
     else if (isClues) statusPill = `🧭 فعال · قدم ${toFa(openIdx + 1)} از ${toFa(totalClues)}`;
 
@@ -115,7 +117,7 @@
       stop.id === 6 ? ` · نامه: ${SPECIAL.finale}` : "";
 
     els.focus.innerHTML = `
-      <div class="stage-card ${isWaitingArr ? "alert" : ""}">
+      <div class="stage-card ${isWaitingArr || isReadyStart ? "alert" : ""}">
         <div class="st-top">
           <span class="st-pill ${done ? "done" : ""}">${statusPill}</span>
           <a class="btn btn-outline btn-sm" href="${gmaps}" target="_blank" rel="noopener">🗺️ مپ علی</a>

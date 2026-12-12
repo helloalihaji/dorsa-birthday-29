@@ -846,6 +846,9 @@
     SoundFX.waxBreak(); launchConfetti();
     els.prologue.classList.add("hidden");
     els.app.classList.remove("hidden");
+    if (derived.currentChapter === 0) {
+      engine.send({ sender: "player", type: "ready_to_start" });
+    }
     renderHud(); renderStage();
   });
   els.vaultBtn.addEventListener("click", openVaultModal);
