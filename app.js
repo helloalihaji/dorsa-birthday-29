@@ -379,20 +379,41 @@
       const clue = stop.clues[ui.viewedClueIndex] || stop.clues[0];
       const total = stop.clues.length;
       const isFirst = ui.viewedClueIndex === 0;
-      const isLastOpen = ui.viewedClueIndex === maxClue;
-      const allCluesOpen = maxClue === total - 1;
+      const isFinalClue = ui.viewedClueIndex === total - 1;
+      const isWaitingNext =
+        ui.waitingNextClue &&
+        ui.waitingNextClue.chapter === stop.id &&
+        ui.waitingNextClue.nextIndex > maxClue;
+
+      if (isWaitingNext) {
+        delete document.body.dataset.heat;
+        els.stage.innerHTML = `
+          <article class="center-stage">
+            <div class="radar-pulse" style="margin-bottom:1.4rem;">🧭</div>
+            <h2 class="reveal-hero-title" style="margin-bottom:0.55rem;">قفلِ قدم بعدی نزدیکه...</h2>
+            <p class="reveal-hero-story">وقتی دقیقاً به این نقطه برسی،<br>سرنخ بعدی خودش آنلاک میشه ✨</p>
+            <div style="margin-top:1rem;">
+              <button class="btn-ghost" id="back-from-wait-clue" type="button">→ برگشت به سرنخ فعلی</button>
+            </div>
+          </article>
+        `;
+        document.getElementById("back-from-wait-clue")?.addEventListener("click", () => {
+          ui.waitingNextClue = null;
+          renderStage();
+        });
+        return;
+      }
+
       const segs = stop.clues.map((_, i) => `<div class="clue-seg ${i <= ui.viewedClueIndex ? "active" : ""}"></div>`).join("");
       const cInfo = thermalInfo(stop);
-      document.body.dataset.heat = cInfo.cls;
 
       const isTaxiClue = clue.type === "taxi";
       let nextBtnHtml = "";
-      if (!isLastOpen) {
-        nextBtnHtml = `<button class="btn-gold btn-hero" id="next-clue-btn" type="button">سرنخ بعدی ←</button>`;
-      } else if (allCluesOpen) {
+      if (isFinalClue) {
         nextBtnHtml = `<button class="btn-gold btn-hero" id="arrived-btn" type="button">رسیدیم! 🔑</button>`;
       } else {
-        nextBtnHtml = "";
+        const lbl = clue.nextLabel || "سرنخ بعدی ←";
+        nextBtnHtml = `<button class="btn-gold btn-hero" id="next-clue-btn" type="button">${lbl}</button>`;
       }
 
       let centerBodyHtml = "";
@@ -432,7 +453,7 @@
           <div class="clue-segs-mini">${segs}</div>
           ${centerBodyHtml}
           <div class="bottom-dock">
-            <div class="nav-controls ${isFirst || (!allCluesOpen && isLastOpen) ? "single" : ""}">
+            <div class="nav-controls ${isFirst ? "single" : ""}">
               ${isFirst ? "" : `<button class="btn-ghost" id="prev-clue-btn" type="button">→ قبلی</button>`}
               ${nextBtnHtml}
             </div>
@@ -453,10 +474,20 @@
         renderStage();
       });
       document.getElementById("next-clue-btn")?.addEventListener("click", () => {
-        ui.viewedClueIndex = Math.min(maxClue, ui.viewedClueIndex + 1);
-        saveUi();
-        SoundFX.clueStep();
-        renderStage();
+        if (ui.viewedClueIndex < maxClue) {
+          ui.viewedClueIndex = Math.min(maxClue, ui.viewedClueIndex + 1);
+          saveUi();
+          SoundFX.clueStep();
+          renderStage();
+        } else {
+          ui.waitingNextClue = { chapter: stop.id, nextIndex: maxClue + 1 };
+          if (Date.now() >= arrivedCooldownUntil) {
+            arrivedCooldownUntil = Date.now() + 4000;
+            engine.send({ sender: "player", type: "request_clue", chapter: stop.id, nextIndex: maxClue + 1 });
+          }
+          SoundFX.clueStep();
+          renderStage();
+        }
       });
       document.getElementById("arrived-btn")?.addEventListener("click", () => {
         if (Date.now() < arrivedCooldownUntil) return;
@@ -761,6 +792,7 @@
         launchConfetti();
       } else if (next.unlockedClueIndex > prev.unlockedClueIndex) {
         ui.viewedClueIndex = next.unlockedClueIndex;
+        ui.waitingNextClue = null;
         saveUi();
         SoundFX.clueStep();
       }

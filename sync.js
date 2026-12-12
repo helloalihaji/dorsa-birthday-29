@@ -30,6 +30,7 @@ window.DorsaSync = (function () {
       finaleUnlocked: false,
       pendingArrivalChapter: null,
       pendingArrivalAt: 0,
+      pendingNextClue: null,
       playerReadyToStart: false,
       lastWhisper: null,
     };
@@ -46,6 +47,7 @@ window.DorsaSync = (function () {
           st.phase = "clues";
           st.unlockedClueIndex = m.clueMode === "all" ? stop.clues.length - 1 : 0;
           st.pendingArrivalChapter = null;
+          st.pendingNextClue = null;
           st.playerReadyToStart = false;
         } else if (m.type === "unlock_clue" && stop && st.currentChapter === ch) {
           const idx = Number(m.clueIndex);
@@ -53,12 +55,14 @@ window.DorsaSync = (function () {
             st.unlockedClueIndex,
             Math.min(isNaN(idx) ? st.unlockedClueIndex + 1 : idx, stop.clues.length - 1)
           );
+          st.pendingNextClue = null;
         } else if (m.type === "approve_arrival" && stop) {
           if (!st.completedChapters.includes(ch)) st.completedChapters.push(ch);
           st.completedChapters.sort((a, b) => a - b);
           st.currentChapter = ch;
           st.phase = "revealed";
           st.unlockedClueIndex = stop.clues.length - 1;
+          st.pendingNextClue = null;
           if (st.pendingArrivalChapter === ch) st.pendingArrivalChapter = null;
         } else if (m.type === "unlock_scratch") {
           st.scratchUnlocked = true;
@@ -70,6 +74,11 @@ window.DorsaSync = (function () {
       } else if (m.sender === "player") {
         if (m.type === "ready_to_start" && st.currentChapter === 0) {
           st.playerReadyToStart = true;
+        } else if (m.type === "request_clue" && stop && st.currentChapter === ch && st.phase === "clues") {
+          const reqIdx = Number(m.nextIndex);
+          if (!isNaN(reqIdx) && reqIdx > st.unlockedClueIndex) {
+            st.pendingNextClue = { chapter: ch, nextIndex: reqIdx };
+          }
         } else if (m.type === "arrived" && stop && !st.completedChapters.includes(ch)) {
           st.pendingArrivalChapter = ch;
           st.pendingArrivalAt = envTime || Math.floor(Date.now() / 1000);
