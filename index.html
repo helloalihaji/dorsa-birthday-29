@@ -30,6 +30,21 @@
     </div>
   </div>
 
+  <!-- Live Cryptex Decryption Cinema Overlay -->
+  <div id="decrypt-overlay" class="decrypt-overlay hidden" aria-live="assertive">
+    <div class="decrypt-card">
+      <div class="decrypt-eyebrow">🔓 قفلِ شهر شکسته شد</div>
+      <div id="decrypt-slots" class="decrypt-slots" dir="ltr"></div>
+      <div class="decrypt-arrow">↓</div>
+      <div id="decrypt-output" class="decrypt-output" dir="ltr">••••••••••••</div>
+      <p id="decrypt-sub" class="decrypt-sub"></p>
+      <button id="decrypt-continue-btn" class="btn-gold btn-hero hidden" type="button">
+        <span>باز کردنِ مسیرِ گنج ✨</span>
+        <span aria-hidden="true">←</span>
+      </button>
+    </div>
+  </div>
+
   <!-- Live Secret Whisper Toast -->
   <div id="whisper-toast" class="whisper-toast hidden" role="status" aria-live="polite">
     <span id="whisper-icon" class="whisper-icon">💌</span>
@@ -39,13 +54,15 @@
     </div>
   </div>
 
-  <!-- Step 1: Ultra-Clean Centered Mystery Intro -->
+  <!-- Step 1: Ultra-Clean Centered Luxury Editorial Intro -->
   <section id="intro-screen" class="intro-screen" aria-label="شروع ماجراجویی">
     <div class="intro-hero">
-      <div class="intro-wax" aria-hidden="true">🕯️</div>
-      <div class="intro-date">۱۶ دسامبر · ۲۹ سالگی</div>
+      <div class="intro-crest-ring" aria-hidden="true">
+        <div class="intro-wax">🕯️</div>
+      </div>
+      <div class="intro-date">16 DECEMBER · XXIX</div>
       <h1 class="intro-title">تولدت مبارک درسا!</h1>
-      <p class="intro-line">۶ رازِ قفل‌شده توی شهر...<br>هیچی از قبل لو نمیره ✨</p>
+      <p class="intro-line">یک رمزِ پنهان وسطِ نورهای ایروان...<br>هیچ مقصدی از قبل لو نمیره ✨</p>
       <button id="start-quest-btn" class="btn-gold btn-hero" type="button">
         <span>شروع ماجراجویی</span>
         <span aria-hidden="true">←</span>
@@ -56,20 +73,20 @@
   <!-- Step 2: Storybook Mystery Prologue -->
   <section id="prologue-screen" class="intro-screen hidden" aria-label="مقدمه داستان تولد">
     <div class="prologue-hero">
-      <div class="prologue-kicker">📖 فصلِ صفر · نامه‌ای از دلِ برف</div>
-      <h2 class="prologue-title">امروز قصه‌ی تو شروع میشه...</h2>
+      <div class="prologue-kicker">📖 فصلِ صفر · پرونده‌ی تولد ۲۹</div>
+      <h2 class="prologue-title">امشب شهر با تو حرف میزنه...</h2>
       <div class="prologue-story">
         <p>
           می‌گن توی دسامبر، وقتی چراغ‌های ایروان زیر برف روشن میشن،
-          شهرِ واقعی برای یه روز تبدیل به یک <strong>کتابِ قصه‌ی زنده</strong> میشه...
+          کوچه‌ها و مجسمه‌های این شهر یک <strong>رازِ پنهان</strong> رو توی خودشون قایم می‌کنن...
         </p>
         <p>
-          برای تولد ۲۹ سالگیت، یه ماجرای مخفی وسطِ همین شهر برات نوشتیم؛
-          <strong>شش پاکتِ مهروموم‌شده</strong> که هر کدوم یک رازِ تازه توش قایمه.
-          نه از قبل می‌دونی مقصد بعدی کجاست، نه می‌دونی پشتِ هر در چه اتفاقی منتظرته!
+          برای ۲۹ سالگیت، <strong>شش پاکتِ مهروموم‌شده</strong> توی قلبِ شهر منتظرته:
+          باید نشانه‌های واقعی رو روی بناها و میدان‌ها کشف کنی، <strong>کدِ مخفی</strong> رو بشکنی،
+          و بذاری هر در تو رو به سورپرایزِ بعدی برسونه!
         </p>
         <p class="prologue-whisper">
-          فقط به نشانه‌ها اعتماد کن و بذار قصه خودش تو رو ببره... ✨
+          به قطب‌نما و چشم‌های تیزت اعتماد کن... قصه الان شروع میشه ✨
         </p>
       </div>
       <button id="enter-story-btn" class="btn-gold btn-hero" type="button">

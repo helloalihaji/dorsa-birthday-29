@@ -1344,7 +1344,332 @@ body[data-heat="hot"]::before {
   cursor: pointer;
 }
 
+/* ================================================================
+   V4 LUXURY ATELIER & SWISS CRYPTEX CRAFT LAYER
+   ================================================================ */
+body {
+  background:
+    radial-gradient(ellipse 85% 45% at 50% -5%, rgba(229, 193, 120, 0.16), transparent 62%),
+    radial-gradient(circle at 14% 12%, rgba(184, 51, 73, 0.18), transparent 44%),
+    radial-gradient(circle at 88% 90%, rgba(229, 193, 120, 0.12), transparent 48%),
+    linear-gradient(175deg, #050d0a 0%, #0a1b14 48%, #06100c 100%);
+}
+
+/* Editorial Crest Ring on Intro */
+.intro-crest-ring {
+  width: 112px;
+  height: 112px;
+  margin: 0 auto 1.4rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(247, 225, 173, 0.34);
+  background: radial-gradient(circle, rgba(229, 193, 120, 0.12), transparent 68%);
+  box-shadow: inset 0 1px 0 rgba(255, 245, 220, 0.18), 0 0 44px rgba(229, 193, 120, 0.14);
+}
+.intro-crest-ring .intro-wax { margin: 0; }
+.intro-date {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-size: 1rem;
+  letter-spacing: 0.22em;
+  color: var(--gold-bright);
+  margin-bottom: 0.55rem;
+}
+.intro-title {
+  letter-spacing: -0.01em;
+  background: linear-gradient(180deg, #fffdf7 20%, #f3d79b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Specular Luxury Pill & Buttons */
+.btn-gold {
+  box-shadow: inset 0 1px 0 rgba(255, 250, 232, 0.65), 0 12px 30px rgba(212, 165, 76, 0.32);
+}
+.btn-ghost {
+  background: rgba(18, 42, 33, 0.55);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 245, 220, 0.08);
+}
+
+/* Precision Brass Compass Upgrade */
+.compass-big {
+  width: 118px;
+  height: 118px;
+  margin-bottom: 0.75rem;
+  border: 1.5px solid rgba(247, 225, 173, 0.58);
+  background:
+    radial-gradient(circle at 35% 28%, rgba(247, 225, 173, 0.2), rgba(7, 17, 13, 0.92) 72%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 224, 0.24),
+    0 18px 42px rgba(0, 0, 0, 0.5),
+    0 0 38px rgba(229, 193, 120, 0.16);
+}
+.compass-big.compact {
+  width: 86px;
+  height: 86px;
+  margin-bottom: 0.55rem;
+}
+.compass-big.compact .compass-big-arrow svg { width: 34px; height: 34px; }
+.compass-bezel-svg {
+  position: absolute;
+  inset: 4px;
+  width: calc(100% - 8px);
+  height: calc(100% - 8px);
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+.big-clue-text {
+  font-size: 1.32rem;
+  line-height: 1.72;
+  margin-bottom: 1.25rem;
+  max-width: 356px;
+}
+
+/* Swiss Brass Cryptex Tumbler Rack */
+.cryptex-wrap {
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto 1rem;
+  padding: 0.72rem 0.85rem 0.78rem;
+  border-radius: 20px;
+  border: 1px solid rgba(229, 193, 120, 0.34);
+  background: linear-gradient(165deg, rgba(16, 37, 29, 0.82), rgba(7, 18, 14, 0.92));
+  box-shadow: inset 0 1px 0 rgba(255, 244, 214, 0.14), 0 14px 32px rgba(0, 0, 0, 0.42);
+}
+.cryptex-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--gold);
+  margin-bottom: 0.55rem;
+}
+.cryptex-rack {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+  direction: ltr;
+}
+.cryptex-slot {
+  height: 58px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.85rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: rgba(251, 246, 235, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(180deg, rgba(5, 13, 10, 0.92), rgba(12, 29, 22, 0.9));
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55);
+  transition: border-color 240ms ease, transform 240ms var(--ease-out), box-shadow 240ms ease;
+}
+.cryptex-slot.target {
+  border-color: var(--gold-bright);
+  color: var(--gold-bright);
+  box-shadow: 0 0 0 2px rgba(247, 225, 173, 0.22), 0 0 22px rgba(229, 193, 120, 0.28);
+  animation: slotPulse 1.8s ease-in-out infinite;
+}
+.cryptex-slot.filled {
+  color: #161108;
+  border-color: #fff0c7;
+  background: linear-gradient(145deg, #faecc4 0%, #e1b35b 52%, #b9852c 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 8px 22px rgba(229, 193, 120, 0.35);
+  animation: tumblerFlip 460ms var(--ease-out);
+}
+@keyframes slotPulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(247, 225, 173, 0.2), 0 0 16px rgba(229, 193, 120, 0.2); }
+  50% { box-shadow: 0 0 0 4px rgba(247, 225, 173, 0.34), 0 0 28px rgba(229, 193, 120, 0.42); }
+}
+@keyframes tumblerFlip {
+  0% { transform: perspective(360px) rotateX(-78deg) scale(0.92); opacity: 0.4; }
+  65% { transform: perspective(360px) rotateX(12deg) scale(1.05); opacity: 1; }
+  100% { transform: perspective(360px) rotateX(0deg) scale(1); opacity: 1; }
+}
+
+/* Real-World Cipher Input Dock */
+.cipher-dock {
+  width: 100%;
+  max-width: 350px;
+  margin: 0 auto 0.6rem;
+  padding: 0.85rem;
+  border-radius: 20px;
+  border: 1px solid rgba(229, 193, 120, 0.32);
+  background: rgba(11, 27, 21, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 214, 0.1), 0 14px 32px rgba(0, 0, 0, 0.36);
+}
+.cipher-input-row {
+  display: flex;
+  gap: 0.55rem;
+  align-items: stretch;
+}
+.cipher-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0.65rem 0.85rem;
+  border-radius: 14px;
+  border: 1.5px solid rgba(229, 193, 120, 0.42);
+  background: rgba(5, 13, 10, 0.88);
+  color: var(--gold-bright);
+  text-align: center;
+  font-size: 1.25rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  direction: ltr;
+  outline: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+.cipher-input::placeholder {
+  font-size: 0.85rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: rgba(200, 192, 174, 0.52);
+  direction: rtl;
+}
+.cipher-input:focus {
+  border-color: var(--gold-bright);
+  box-shadow: 0 0 0 3px rgba(229, 193, 120, 0.2);
+}
+.cipher-input.wrong {
+  border-color: #f87171;
+  animation: wiggle 260ms ease;
+}
+.cipher-submit {
+  width: auto !important;
+  min-height: 52px;
+  padding: 0 1.25rem !important;
+  white-space: nowrap;
+}
+.cipher-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+.cipher-hint-btn {
+  border: none;
+  background: transparent;
+  color: var(--gold);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.35rem 0.2rem;
+  min-height: 36px;
+  cursor: pointer;
+}
+.cipher-hint-box {
+  margin-top: 0.45rem;
+  padding: 0.6rem 0.78rem;
+  border-radius: 12px;
+  border: 1px dashed rgba(229, 193, 120, 0.32);
+  background: rgba(229, 193, 120, 0.08);
+  color: var(--ivory);
+  font-size: 0.8rem;
+  line-height: 1.65;
+  text-align: right;
+}
+
+/* Decoded Keycard Banner on Cipher Reveal */
+.decoded-keycard {
+  width: 100%;
+  max-width: 350px;
+  margin: 0.35rem auto 1rem;
+  padding: 1rem 1.05rem;
+  border-radius: 20px;
+  border: 1.5px solid var(--gold-bright);
+  background:
+    radial-gradient(circle at 20% 0%, rgba(247, 225, 173, 0.24), transparent 58%),
+    linear-gradient(155deg, rgba(30, 22, 12, 0.94), rgba(14, 33, 25, 0.96));
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.5), 0 0 32px rgba(229, 193, 120, 0.2);
+}
+.decoded-keycard-code {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--gold-bright);
+  margin-bottom: 0.25rem;
+}
+.decoded-keycard-addr {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #a8f0ca;
+  direction: ltr;
+}
+
+/* Full-Screen Live Cryptex Decryption Cinema Overlay */
+.decrypt-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 94;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: radial-gradient(circle at 50% 42%, rgba(28, 56, 43, 0.96), rgba(4, 10, 8, 0.98));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  animation: cardIn 320ms var(--ease-out);
+}
+.decrypt-card {
+  width: 100%;
+  max-width: 370px;
+  text-align: center;
+  padding: 1.8rem 1.3rem 1.5rem;
+  border-radius: 28px;
+  border: 1.5px solid rgba(247, 225, 173, 0.55);
+  background: linear-gradient(165deg, rgba(19, 44, 34, 0.94), rgba(9, 22, 17, 0.98));
+  box-shadow: inset 0 1px 0 rgba(255, 248, 224, 0.22), 0 28px 70px rgba(0, 0, 0, 0.72), 0 0 60px rgba(229, 193, 120, 0.22);
+}
+.decrypt-eyebrow {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--gold-bright);
+  margin-bottom: 1rem;
+}
+.decrypt-slots {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.55rem;
+  margin-bottom: 0.85rem;
+}
+.decrypt-arrow {
+  font-size: 1.35rem;
+  color: var(--gold);
+  margin: 0.35rem 0 0.55rem;
+  opacity: 0.85;
+}
+.decrypt-output {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 1.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #fff4d2;
+  padding: 0.85rem 0.7rem;
+  border-radius: 16px;
+  border: 1px solid rgba(247, 225, 173, 0.45);
+  background: rgba(5, 13, 10, 0.78);
+  text-shadow: 0 0 20px rgba(247, 225, 173, 0.55);
+  margin-bottom: 0.95rem;
+}
+.decrypt-sub {
+  margin: 0 0 1.35rem;
+  font-size: 0.92rem;
+  line-height: 1.8;
+  color: var(--ivory-muted);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .radar-pulse, .riddle-opt.wrong, .candle-flame, .intermission-glow { animation: none !important; }
+  .radar-pulse, .riddle-opt.wrong, .candle-flame, .intermission-glow, .cryptex-slot.target, .cryptex-slot.filled { animation: none !important; }
   .seal-half, .seal-emblem { transition-duration: 140ms !important; }
 }

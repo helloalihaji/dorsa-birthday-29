@@ -32,7 +32,20 @@ window.DorsaSync = (function () {
       pendingArrivalAt: 0,
       pendingNextClue: null,
       playerReadyToStart: false,
+      cipherSlots: {},
+      lastSolvedCipher: null,
       lastWhisper: null,
+    };
+
+    const fillStopCipherSlots = (stopObj, upToIdx) => {
+      if (!stopObj || !stopObj.clues) return;
+      if (!st.cipherSlots[stopObj.id]) st.cipherSlots[stopObj.id] = {};
+      stopObj.clues.forEach((c, i) => {
+        if (i <= upToIdx && c.type === "cipher" && c.displayChar) {
+          const key = typeof c.slotIndex === "number" ? c.slotIndex : i;
+          st.cipherSlots[stopObj.id][key] = c.displayChar;
+        }
+      });
     };
 
     const applyMsg = (m, envTime, envId) => {
@@ -51,10 +64,12 @@ window.DorsaSync = (function () {
           st.playerReadyToStart = false;
         } else if (m.type === "unlock_clue" && stop && st.currentChapter === ch) {
           const idx = Number(m.clueIndex);
-          st.unlockedClueIndex = Math.max(
+          const nextIdx = Math.max(
             st.unlockedClueIndex,
             Math.min(isNaN(idx) ? st.unlockedClueIndex + 1 : idx, stop.clues.length - 1)
           );
+          fillStopCipherSlots(stop, nextIdx - 1);
+          st.unlockedClueIndex = nextIdx;
           st.pendingNextClue = null;
         } else if (m.type === "approve_arrival" && stop) {
           if (!st.completedChapters.includes(ch)) st.completedChapters.push(ch);
@@ -62,6 +77,7 @@ window.DorsaSync = (function () {
           st.currentChapter = ch;
           st.phase = "revealed";
           st.unlockedClueIndex = stop.clues.length - 1;
+          fillStopCipherSlots(stop, stop.clues.length - 1);
           st.pendingNextClue = null;
           if (st.pendingArrivalChapter === ch) st.pendingArrivalChapter = null;
         } else if (m.type === "unlock_scratch") {
@@ -74,6 +90,24 @@ window.DorsaSync = (function () {
       } else if (m.sender === "player") {
         if (m.type === "ready_to_start" && st.currentChapter === 0) {
           st.playerReadyToStart = true;
+        } else if (m.type === "cipher_solved" && stop && st.currentChapter === ch && st.phase === "clues") {
+          const cIdx = Number(m.clueIndex);
+          const clueObj = stop.clues[cIdx];
+          if (clueObj && clueObj.type === "cipher") {
+            if (!st.cipherSlots[ch]) st.cipherSlots[ch] = {};
+            const key = typeof clueObj.slotIndex === "number" ? clueObj.slotIndex : cIdx;
+            st.cipherSlots[ch][key] = clueObj.displayChar;
+            st.lastSolvedCipher = { id: envId, chapter: ch, clueIndex: cIdx, char: clueObj.displayChar };
+            st.pendingNextClue = null;
+            if (cIdx < stop.clues.length - 1) {
+              st.unlockedClueIndex = Math.max(st.unlockedClueIndex, cIdx + 1);
+            } else {
+              if (!st.completedChapters.includes(ch)) st.completedChapters.push(ch);
+              st.completedChapters.sort((a, b) => a - b);
+              st.phase = "revealed";
+              st.unlockedClueIndex = stop.clues.length - 1;
+            }
+          }
         } else if (m.type === "request_clue" && stop && st.currentChapter === ch && st.phase === "clues") {
           const reqIdx = Number(m.nextIndex);
           if (!isNaN(reqIdx) && reqIdx > st.unlockedClueIndex) {

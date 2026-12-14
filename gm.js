@@ -85,10 +85,20 @@
       const stepDone = done || (isLive && idx < openIdx);
       const stepCur = isLive && !done && idx === openIdx;
       const cls = stepDone ? "substep done" : stepCur ? "substep open" : "substep";
+      const ansTag = c.type === "cipher" && c.displayChar ? ` [رمز: ${c.displayChar}]` : "";
       const tag = stepDone ? "✓ باز شد" : stepCur ? "● روی گوشی درسا" : "🔒 قفل";
       const plain = c.text.replace(/\*\*/g, "");
-      return `<div class="${cls}"><span>${c.label}: ${plain}</span><span class="substep-tag">${tag}</span></div>`;
+      return `<div class="${cls}"><span>${c.label}${ansTag}: ${plain}</span><span class="substep-tag">${tag}</span></div>`;
     }).join("");
+
+    let gmCryptexHtml = "";
+    if (stop.isCipherHunt && stop.cipherMeta) {
+      const slots = (derived.cipherSlots && derived.cipherSlots[stop.id]) || {};
+      gmCryptexHtml = `<div class="gm-cryptex">${Array.from({ length: stop.cipherMeta.slots }, (_, i) => {
+        const ch = slots[i];
+        return `<div class="gm-cslot ${ch ? "on" : ""}">${ch || "?"}</div>`;
+      }).join("")}</div>`;
+    }
 
     let primaryBtn = "";
     let secondaryBtn = "";
@@ -97,8 +107,8 @@
       primaryBtn = `<button class="btn btn-gold" data-act="start" data-ch="${stop.id}" type="button">🚀 شروع فصل ${toFa(stop.id)} (باز کردن قدم ۱)</button>`;
     } else if (isClues && openIdx < totalClues - 1) {
       const nextStep = stop.clues[openIdx + 1];
-      primaryBtn = `<button class="btn btn-gold" data-act="clue" data-ch="${stop.id}" data-clue="${openIdx + 1}" type="button">🔓 اجازه رفتن به ${nextStep.label} ←</button>`;
-      secondaryBtn = `<button class="btn btn-approve btn-sm" data-act="approve" data-ch="${stop.id}" type="button">✅ تایید مستقیم رسیدن</button>`;
+      primaryBtn = `<button class="btn btn-gold" data-act="clue" data-ch="${stop.id}" data-clue="${openIdx + 1}" type="button">🔓 باز کردن دستیِ ${nextStep.label} ←</button>`;
+      secondaryBtn = `<button class="btn btn-approve btn-sm" data-act="approve" data-ch="${stop.id}" type="button">✅ تایید مستقیم فصل</button>`;
     } else if ((isClues || isWaitingArr) && !done) {
       primaryBtn = `<button class="btn btn-approve" data-act="approve" data-ch="${stop.id}" type="button">✅ تایید رسیدن و باز کردن راز فصل ${toFa(stop.id)}!</button>`;
     } else if (done) {
@@ -109,6 +119,9 @@
       } else if (stop.id < STOPS.length) {
         const nxt = STOPS.find((x) => x.id === stop.id + 1);
         primaryBtn = `<button class="btn btn-gold" data-act="start" data-ch="${nxt.id}" type="button">🚀 رفتن به فصل ${toFa(nxt.id)} (${nxt.reveal.nameEn}) ←</button>`;
+        if (stop.id === 5 && !derived.finaleUnlocked) {
+          secondaryBtn = `<button class="btn btn-berry btn-sm" data-act="finale" type="button">❤️ یا فینال همین‌جا در MINA</button>`;
+        }
       } else {
         primaryBtn = `<div style="text-align:center;font-weight:800;color:#a8f0ca;padding:0.5rem;">👑 همه‌ی ۶ فصل کامل شد!</div>`;
       }
@@ -116,7 +129,7 @@
 
     const extraCode =
       stop.id === 3 ? ` · کارت: ${SPECIAL.scratch}` :
-      stop.id === 6 ? ` · نامه: ${SPECIAL.finale}` : "";
+      (stop.id === 5 || stop.id === 6) ? ` · نامه: ${SPECIAL.finale}` : "";
 
     els.focus.innerHTML = `
       <div class="stage-card ${isWaitingArr || isReadyStart || isWantingClue ? "alert" : ""}">
@@ -126,6 +139,7 @@
         </div>
         <h2 class="st-title">${stop.reveal.icon} فصل ${toFa(stop.id)}: ${stop.reveal.nameEn}</h2>
         <div class="st-addr">${stop.reveal.address}</div>
+        ${gmCryptexHtml}
         <div class="substeps">${substepsHtml}</div>
         ${primaryBtn}
         <div class="meta-bar">
@@ -221,6 +235,7 @@
     onEvents: (events, isHydration) => {
       const prevCh = derived.currentChapter;
       const prevPending = derived.pendingArrivalChapter;
+      const prevCipherId = derived.lastSolvedCipher ? derived.lastSolvedCipher.id : null;
       derived = window.DorsaSync.deriveState(events, []);
       if (derived.currentChapter >= 1 && (isHydration || derived.currentChapter !== prevCh)) {
         selectedId = derived.currentChapter;
@@ -228,6 +243,10 @@
       if (!isHydration && derived.pendingArrivalChapter && derived.pendingArrivalChapter !== prevPending) {
         selectedId = derived.pendingArrivalChapter;
         if (navigator.vibrate) navigator.vibrate([180, 80, 180]);
+      }
+      if (!isHydration && derived.lastSolvedCipher && derived.lastSolvedCipher.id !== prevCipherId) {
+        showToast(els.toastStages, `🔓 درسا نشانه‌ی «${derived.lastSolvedCipher.char}» رو توی شهر کشف کرد!`);
+        if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
       }
       renderStepper();
       renderFocusedStage();

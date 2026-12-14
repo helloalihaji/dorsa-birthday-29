@@ -21,6 +21,7 @@
   let compassListening = false;
   let toastTimer = null;
   let arrivedCooldownUntil = 0;
+  let decryptShownForStop = null;
 
   const els = {
     intro: document.getElementById("intro-screen"),
@@ -55,6 +56,11 @@
     closeFinaleBtn: document.getElementById("close-finale-btn"),
     finaleStats: document.getElementById("finale-stats"),
     celebrateBtn: document.getElementById("celebrate-btn"),
+    decryptOverlay: document.getElementById("decrypt-overlay"),
+    decryptSlots: document.getElementById("decrypt-slots"),
+    decryptOutput: document.getElementById("decrypt-output"),
+    decryptSub: document.getElementById("decrypt-sub"),
+    decryptContinueBtn: document.getElementById("decrypt-continue-btn"),
   };
 
   function defaultUi() {
@@ -187,17 +193,76 @@
     return dirs[Math.round(b / 45) % 8];
   }
 
-  function thermalInfo(stop) {
-    if (!userCoords || !stop) return { cls: "cold", heat: "🧭 در حال قفل روی سیگنال...", dir: "چند لحظه صبر کن تا قطب‌نما روشن شه", angle: 0 };
-    const m = haversineMeters(userCoords[0], userCoords[1], stop.coords[0], stop.coords[1]);
-    const bearing = computeBearing(userCoords[0], userCoords[1], stop.coords[0], stop.coords[1]);
+  function normalizeAnswer(raw) {
+    return String(raw || "")
+      .replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+      .replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+      .trim()
+      .toLowerCase();
+  }
+
+  function playDecryptCinema(meta) {
+    if (!meta || !els.decryptOverlay) return;
+    const chars = String(meta.finalCode || "KB69").split("");
+    els.decryptSlots.innerHTML = chars
+      .map((c) => `<div class="cryptex-slot filled">${c}</div>`)
+      .join("");
+    els.decryptSub.textContent = meta.decodedSub || "";
+    els.decryptContinueBtn.classList.add("hidden");
+    els.decryptOverlay.classList.remove("hidden");
+
+    const target = meta.decodedHeadline || "K-BEAUTY · PAVILION 69";
+    const glyphs = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789✦★";
+    let step = 0;
+    const totalSteps = 22;
+    SoundFX.waxBreak();
+
+    const timer = setInterval(() => {
+      step++;
+      const locked = Math.floor((step / totalSteps) * target.length);
+      let out = "";
+      for (let i = 0; i < target.length; i++) {
+        if (i < locked || target[i] === " " || target[i] === "·" || target[i] === "-") {
+          out += target[i];
+        } else {
+          out += glyphs[Math.floor(Math.random() * glyphs.length)];
+        }
+      }
+      els.decryptOutput.textContent = out;
+      if (step >= totalSteps) {
+        clearInterval(timer);
+        els.decryptOutput.textContent = target;
+        SoundFX.riddleWin();
+        launchConfetti();
+        els.decryptContinueBtn.classList.remove("hidden");
+      }
+    }, 70);
+  }
+
+  function renderCompassBezelSvg() {
+    return `
+      <svg class="compass-bezel-svg" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+        <circle cx="50" cy="50" r="46" stroke="rgba(247,225,173,0.3)" stroke-width="1" stroke-dasharray="2 5" />
+        <line x1="50" y1="2" x2="50" y2="9" stroke="#f7e1ad" stroke-width="1.6" />
+        <line x1="50" y1="91" x2="50" y2="98" stroke="rgba(247,225,173,0.45)" stroke-width="1.2" />
+        <line x1="2" y1="50" x2="9" y2="50" stroke="rgba(247,225,173,0.45)" stroke-width="1.2" />
+        <line x1="91" y1="50" x2="98" y2="50" stroke="rgba(247,225,173,0.45)" stroke-width="1.2" />
+      </svg>
+    `;
+  }
+
+  function thermalInfo(stop, activeClue) {
+    const targetCoords = (activeClue && activeClue.coords) || (stop && stop.coords);
+    if (!userCoords || !targetCoords) return { cls: "cold", heat: "🧭 در حال قفل روی سیگنال...", dir: "چند لحظه صبر کن تا قطب‌نما روشن شه", angle: 0 };
+    const m = haversineMeters(userCoords[0], userCoords[1], targetCoords[0], targetCoords[1]);
+    const bearing = computeBearing(userCoords[0], userCoords[1], targetCoords[0], targetCoords[1]);
     const angle = deviceHeading !== null ? (bearing - deviceHeading + 360) % 360 : bearing;
     const dir = deviceHeading !== null
       ? `فلشِ قطب‌نما رو دنبال کن (${cardinalFa(bearing)})`
       : `به سمتِ ${cardinalFa(bearing)} حرکت کن`;
-    if (m < 85) return { cls: "hot", heat: "💥 سوزان! دقیقاً همین‌جایی!", dir, angle };
-    if (m < 230) return { cls: "warm", heat: "🔥 داغ شدی! خیلی نزدیکی!", dir, angle };
-    if (m < 550) return { cls: "mild", heat: "🌬️ داره کم‌کم گرم میشه...", dir, angle };
+    if (m < 80) return { cls: "hot", heat: "💥 سوزان! دقیقاً همین‌جایی!", dir, angle };
+    if (m < 220) return { cls: "warm", heat: "🔥 داغ شدی! خیلی نزدیکی!", dir, angle };
+    if (m < 520) return { cls: "mild", heat: "🌬️ داره کم‌کم گرم میشه...", dir, angle };
     return { cls: "cold", heat: "❄️ هنوز کمی دوره، ادامه بده!", dir, angle };
   }
 
@@ -213,7 +278,7 @@
       delete document.body.dataset.heat;
       return;
     }
-    const info = thermalInfo(stop);
+    const info = thermalInfo(stop, activeClue);
     document.body.dataset.heat = info.cls;
     const arrow = document.getElementById("compass-arrow");
     const heatEl = document.getElementById("compass-heat");
@@ -285,7 +350,7 @@
     }
     if (derived.phase === "revealed") {
       if (stop.id === 3 && !derived.scratchUnlocked && code === SPECIAL.scratch) { applyOfflineOverride({ sender: "gm", type: "unlock_scratch" }); return true; }
-      if (stop.id === 6 && !derived.finaleUnlocked && code === SPECIAL.finale) { applyOfflineOverride({ sender: "gm", type: "unlock_finale" }); return true; }
+      if ((stop.id === 5 || stop.id === 6) && !derived.finaleUnlocked && code === SPECIAL.finale) { applyOfflineOverride({ sender: "gm", type: "unlock_finale" }); return true; }
       const next = getStop(stop.id + 1);
       if (next && code === next.startCode) { applyOfflineOverride({ sender: "gm", type: "start_chapter", chapter: next.id, clueMode: "all" }); return true; }
     }
@@ -318,7 +383,7 @@
       const inp = document.getElementById("secret-code-input");
       if (!tryOfflineCode(inp?.value || "")) {
         const err = document.getElementById("code-err");
-        if (err) err.textContent = "کد درست نیست! کد ۴ رقمی رو از روی گوشی علی بپرس 😉";
+        if (err) err.textContent = "کد درست نیست، دوباره بررسی کن ✨";
       }
     };
     document.getElementById("submit-code-btn")?.addEventListener("click", run);
@@ -326,12 +391,12 @@
   }
 
   const MYSTERY_WAIT_COPY = {
-    1: { icon: "🕯️", title: "زمان داره برمی‌گرده به ۱۹۳۶...", sub: "مهرِ قدیمیِ پاکت در حال شکستنه ✨" },
-    2: { icon: "❄️", title: "نگهبانِ برنزی تو رو دید...", sub: "دروازه‌ی رازِ دوم داره باز میشه ✨" },
-    3: { icon: "🗝️", title: "سیگنالِ زیرِ زمین تایید شد...", sub: "قفلِ مخفی در حال باز شدنه ✨" },
-    4: { icon: "🎄", title: "چراغ‌های دهکده روشن شدن...", sub: "نفس عمیق بکش... جادو داره شروع میشه ✨" },
-    5: { icon: "🌟", title: "بلندترین ستاره‌ی شهر درخشید...", sub: "رازِ پنجم تا لحظاتی دیگه رو میشه ✨" },
-    6: { icon: "❤️", title: "ضربانِ آخرین رازِ امشب...", sub: "آماده‌ای برای قشنگ‌ترین لحظه‌ی ۲۹ سالگی؟ 🕯️" },
+    1: { icon: "🥐", title: "عطرِ پاریس وسطِ برف...", sub: "مهرِ پاکتِ اول در حال شکستنه ✨" },
+    2: { icon: "🔓", title: "رمزِ شهر در حال رمزگشاییه...", sub: "قفلِ مخفی تا لحظاتی دیگه باز میشه ✨" },
+    3: { icon: "🗝️", title: "درِ شماره‌ی ۶۹ شناسایی شد...", sub: "گنجِ زیباییِ ۲۹ سالگی در حال باز شدنه ✨" },
+    4: { icon: "🎨", title: "۱٬۶۲۰ کاشیِ رنگی درخشید...", sub: "دروازه‌ی شبِ رویایی داره باز میشه ✨" },
+    5: { icon: "🍷", title: "شمع‌های پلاک ۱۳ روشن شدن...", sub: "میزِ ۲۹ سالگیت تا لحظاتی دیگه رو میشه 🕯️" },
+    6: { icon: "🎷", title: "ضربانِ آخرین رازِ امشب...", sub: "آماده‌ای برای قشنگ‌ترین لحظه‌ی ۲۹ سالگی؟ ❤️" },
   };
 
   function renderHud() {
@@ -405,11 +470,37 @@
       }
 
       const segs = stop.clues.map((_, i) => `<div class="clue-seg ${i <= ui.viewedClueIndex ? "active" : ""}"></div>`).join("");
-      const cInfo = thermalInfo(stop);
+      const cInfo = thermalInfo(stop, clue);
 
       const isTaxiClue = clue.type === "taxi";
+      const isCipherClue = clue.type === "cipher";
+      const stopSlots = (derived.cipherSlots && derived.cipherSlots[stop.id]) || {};
+      const slotKey = typeof clue.slotIndex === "number" ? clue.slotIndex : ui.viewedClueIndex;
+      const isThisCipherSolved = isCipherClue && Boolean(stopSlots[slotKey]);
+
+      let cryptexHtml = "";
+      if (stop.isCipherHunt && stop.cipherMeta) {
+        const countSolved = Object.keys(stopSlots).length;
+        const boxes = Array.from({ length: stop.cipherMeta.slots }, (_, idx) => {
+          const val = stopSlots[idx];
+          const isTarget = !val && isCipherClue && clue.slotIndex === idx;
+          return `<div class="cryptex-slot ${val ? "filled" : isTarget ? "target" : ""}">${val || "?"}</div>`;
+        }).join("");
+        cryptexHtml = `
+          <div class="cryptex-wrap">
+            <div class="cryptex-label">
+              <span>🔐 قفلِ رمزیِ شهر</span>
+              <span>${toFa(countSolved)} از ${toFa(stop.cipherMeta.slots)} کشف شد</span>
+            </div>
+            <div class="cryptex-rack">${boxes}</div>
+          </div>
+        `;
+      }
+
       let nextBtnHtml = "";
-      if (isFinalClue) {
+      if (isCipherClue && !isThisCipherSolved) {
+        nextBtnHtml = "";
+      } else if (isFinalClue) {
         nextBtnHtml = `<button class="btn-gold btn-hero" id="arrived-btn" type="button">رسیدیم! 🔑</button>`;
       } else {
         const lbl = clue.nextLabel || "سرنخ بعدی ←";
@@ -433,10 +524,31 @@
         `;
       } else {
         document.body.dataset.heat = cInfo.cls;
+        const cipherDockHtml = isCipherClue && !isThisCipherSolved
+          ? `
+            <div class="cipher-dock">
+              <div class="cipher-input-row">
+                <input id="cipher-answer-input" class="cipher-input" type="text" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="${clue.placeholder || "رمز را بنویس..."}" />
+                <button id="cipher-submit-btn" class="btn-gold cipher-submit" type="button">🔓 ثبت</button>
+              </div>
+              <div id="cipher-err" class="code-err"></div>
+              <div class="cipher-meta-row">
+                <button id="cipher-hint-btn" class="cipher-hint-btn" type="button">💡 راهنمای کوچک</button>
+                ${!isFirst ? `<button class="cipher-hint-btn" id="prev-clue-btn" type="button">→ کلید قبلی</button>` : ""}
+              </div>
+              <div id="cipher-hint-box" class="cipher-hint-box hidden">${clue.hint || ""}</div>
+            </div>
+          `
+          : isCipherClue && isThisCipherSolved
+            ? `<div class="time-pill" style="color:#a8f0ca;border-color:rgba(92,224,158,0.45);background:rgba(47,163,107,0.18);">✓ کدِ «${stopSlots[slotKey]}» ثبت شد!</div>`
+            : "";
+
         centerBodyHtml = `
-          <div class="compass-big">
+          ${cryptexHtml}
+          <div class="compass-big ${isCipherClue ? "compact" : ""}">
+            ${renderCompassBezelSvg()}
             <div id="compass-arrow" class="compass-big-arrow" style="transform:rotate(${Math.round(cInfo.angle)}deg)">
-              <svg viewBox="0 0 24 24" width="46" height="46" fill="none">
+              <svg viewBox="0 0 24 24" width="44" height="44" fill="none">
                 <path d="M12 2L19 20.5L12 16.2L5 20.5L12 2Z" fill="#f7e1ad" stroke="#161108" stroke-width="1"/>
               </svg>
             </div>
@@ -444,22 +556,84 @@
           <div id="compass-heat" class="heat-headline">${cInfo.heat}</div>
           <div id="compass-dir" class="heat-dir">${cInfo.dir}</div>
           <p class="big-clue-text">${rich(clue.text)}</p>
+          ${cipherDockHtml}
         `;
       }
 
+      const showBottomDock = !(isCipherClue && !isThisCipherSolved);
       els.stage.innerHTML = `
         <article class="center-stage">
-          <div class="stage-kicker">${stop.mysteryTitle} · ${clue.label} از ${toFa(total)}</div>
+          <div class="stage-kicker">${stop.mysteryTitle} · ${clue.label}</div>
           <div class="clue-segs-mini">${segs}</div>
           ${centerBodyHtml}
-          <div class="bottom-dock">
-            <div class="nav-controls ${isFirst ? "single" : ""}">
-              ${isFirst ? "" : `<button class="btn-ghost" id="prev-clue-btn" type="button">→ قبلی</button>`}
-              ${nextBtnHtml}
+          ${showBottomDock ? `
+            <div class="bottom-dock">
+              <div class="nav-controls ${isFirst ? "single" : ""}">
+                ${isFirst ? "" : `<button class="btn-ghost" id="prev-clue-btn" type="button">→ قبلی</button>`}
+                ${nextBtnHtml}
+              </div>
             </div>
-          </div>
+          ` : ""}
         </article>
       `;
+
+      const submitCipher = () => {
+        const inp = document.getElementById("cipher-answer-input");
+        const err = document.getElementById("cipher-err");
+        const val = normalizeAnswer(inp?.value || "");
+        const accepted = (clue.accept || []).map((a) => normalizeAnswer(a));
+        if (val && accepted.includes(val)) {
+          SoundFX.riddleWin();
+          launchConfetti();
+          const cIdx = ui.viewedClueIndex;
+          const payload = {
+            sender: "player",
+            type: "cipher_solved",
+            chapter: stop.id,
+            clueIndex: cIdx,
+            slotIndex: clue.slotIndex,
+            char: clue.displayChar,
+          };
+          engine.send(payload);
+          if (!derived.cipherSlots[stop.id]) derived.cipherSlots[stop.id] = {};
+          derived.cipherSlots[stop.id][slotKey] = clue.displayChar;
+          if (cIdx < total - 1) {
+            derived.unlockedClueIndex = Math.max(derived.unlockedClueIndex, cIdx + 1);
+            ui.viewedClueIndex = cIdx + 1;
+            saveUi();
+            showToast("🔓", "کد ثبت شد!", `نشانه‌ی «${clue.displayChar}» توی قفلِ شهر قفل شد ✨`);
+            renderStage();
+          } else {
+            if (!derived.completedChapters.includes(stop.id)) derived.completedChapters.push(stop.id);
+            derived.phase = "revealed";
+            prevDerived = JSON.parse(JSON.stringify(derived));
+            saveUi();
+            renderHud();
+            renderStage();
+            if (stop.isCipherHunt && stop.cipherMeta && decryptShownForStop !== stop.id) {
+              decryptShownForStop = stop.id;
+              playDecryptCinema(stop.cipherMeta);
+            } else {
+              playSealBreak();
+            }
+          }
+        } else {
+          if (inp) {
+            inp.classList.remove("wrong");
+            void inp.offsetWidth;
+            inp.classList.add("wrong");
+          }
+          if (err) err.textContent = "هنوز درست نیست — دوباره به نشانه نگاه کن یا راهنما رو بزن ✨";
+        }
+      };
+
+      document.getElementById("cipher-submit-btn")?.addEventListener("click", submitCipher);
+      document.getElementById("cipher-answer-input")?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") submitCipher();
+      });
+      document.getElementById("cipher-hint-btn")?.addEventListener("click", () => {
+        document.getElementById("cipher-hint-box")?.classList.toggle("hidden");
+      });
 
       document.getElementById("copy-yandex-btn")?.addEventListener("click", async (e) => {
         try { await navigator.clipboard.writeText(clue.yandexQuery); } catch {}
@@ -588,9 +762,21 @@
     if (stop.hasScratchCard && derived.scratchUnlocked) {
       specialGateHtml = `<button class="btn-berry" id="open-scratch-btn" type="button">${ui.scratchScratched ? "🎁 مشاهده دوباره کارت طلایی درسا" : "✨ خراشیدن کارت طلایی هدیه!"}</button>`;
     }
-    if (stop.isFinale && derived.finaleUnlocked) {
+    if ((stop.isFinale || stop.id === 5) && derived.finaleUnlocked) {
       specialGateHtml = `<button class="btn-gold" id="open-finale-btn" type="button">❤️ باز کردن نامه‌ی عاشقانه و شمع ۲۹ سالگی!</button>`;
     }
+
+    const decodedKeycardHtml = stop.isCipherHunt && stop.cipherMeta
+      ? `
+        <div class="decoded-keycard">
+          <div class="cryptex-rack" style="margin-bottom:0.75rem;">
+            ${stop.cipherMeta.finalCode.split("").map((ch) => `<div class="cryptex-slot filled" style="height:46px;font-size:1.45rem;">${ch}</div>`).join("")}
+          </div>
+          <div class="decoded-keycard-code" dir="ltr">${stop.cipherMeta.decodedHeadline}</div>
+          <div class="decoded-keycard-addr">${r.address}</div>
+        </div>
+      `
+      : "";
 
     const bottomBtnHtml = !isLastStop
       ? `<button class="btn-ghost btn-full" id="enter-intermission-btn" type="button">✨ وارد استراحت بین مراحل شو</button>`
@@ -602,6 +788,7 @@
         <h2 class="reveal-hero-title">${r.titleFa}</h2>
         <div class="reveal-hero-en">${r.nameEn}</div>
         <div class="time-pill">⏱️ ${r.suggestedTime}</div>
+        ${decodedKeycardHtml}
         <p class="reveal-hero-story">${r.story}</p>
         <div class="reveal-wide">
           <div class="checklist-wrap">${tasksHtml}</div>
@@ -768,7 +955,9 @@
     const next = window.DorsaSync.deriveState(serverEvents, ui.offlineOverrides);
     if (next.resetId !== ui.resetId) {
       Object.assign(ui, defaultUi(), { resetId: next.resetId });
+      decryptShownForStop = null;
       saveUi();
+      els.decryptOverlay?.classList.add("hidden");
       els.app.classList.add("hidden");
       els.prologue.classList.add("hidden");
       els.intro.classList.remove("hidden");
@@ -788,8 +977,16 @@
       } else if (next.completedChapters.length > prev.completedChapters.length) {
         ui.codeBoxOpen = false;
         saveUi();
-        playSealBreak();
-        launchConfetti();
+        const doneStop = getStop(next.currentChapter);
+        if (doneStop && doneStop.isCipherHunt && doneStop.cipherMeta) {
+          if (decryptShownForStop !== doneStop.id) {
+            decryptShownForStop = doneStop.id;
+            playDecryptCinema(doneStop.cipherMeta);
+          }
+        } else {
+          playSealBreak();
+          launchConfetti();
+        }
       } else if (next.unlockedClueIndex > prev.unlockedClueIndex) {
         ui.viewedClueIndex = next.unlockedClueIndex;
         ui.waitingNextClue = null;
@@ -895,6 +1092,7 @@
   els.scratchDoneBtn.addEventListener("click", () => els.scratchModal.classList.add("hidden"));
   els.closeVaultBtn.addEventListener("click", () => els.vaultModal.classList.add("hidden"));
   els.closeFinaleBtn.addEventListener("click", () => els.finaleModal.classList.add("hidden"));
+  els.decryptContinueBtn?.addEventListener("click", () => els.decryptOverlay.classList.add("hidden"));
   els.celebrateBtn.addEventListener("click", launchConfetti);
 
   els.soundBtn.textContent = ui.soundMuted ? "🔇" : "🔊";
