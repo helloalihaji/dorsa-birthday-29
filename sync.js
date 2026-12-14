@@ -236,10 +236,15 @@ window.DorsaSync = (function () {
           } catch {}
         };
         sse.onerror = () => {
-          backoffUntil = Date.now() + 25000;
           try { sse.close(); } catch {}
           sse = null;
           notifyStatus(navigator.onLine ? "syncing" : "offline");
+          setTimeout(() => {
+            if (document.visibilityState === "visible" && navigator.onLine && Date.now() >= backoffUntil) {
+              pollNow(false, false);
+              if (!sse) connectSse();
+            }
+          }, 4500);
         };
       } catch {}
     }
