@@ -112,24 +112,21 @@
     } else if ((isClues || isWaitingArr) && !done) {
       primaryBtn = `<button class="btn btn-approve" data-act="approve" data-ch="${stop.id}" type="button">✅ تایید رسیدن و باز کردن راز فصل ${toFa(stop.id)}!</button>`;
     } else if (done) {
-      if (stop.id === 3 && !derived.scratchUnlocked) {
+      if (stop.hasScratchCard && !derived.scratchUnlocked) {
         primaryBtn = `<button class="btn btn-berry" data-act="scratch" type="button">🎁 باز کردن کارت طلایی خرید آزاد درسا!</button>`;
-      } else if (stop.id === 6 && !derived.finaleUnlocked) {
+      } else if (stop.isFinale && !derived.finaleUnlocked) {
         primaryBtn = `<button class="btn btn-berry" data-act="finale" type="button">❤️ باز کردن نامه ۲۹ سالگی و شمع!</button>`;
       } else if (stop.id < STOPS.length) {
         const nxt = STOPS.find((x) => x.id === stop.id + 1);
         primaryBtn = `<button class="btn btn-gold" data-act="start" data-ch="${nxt.id}" type="button">🚀 رفتن به فصل ${toFa(nxt.id)} (${nxt.reveal.nameEn}) ←</button>`;
-        if (stop.id === 5 && !derived.finaleUnlocked) {
-          secondaryBtn = `<button class="btn btn-berry btn-sm" data-act="finale" type="button">❤️ یا فینال همین‌جا در MINA</button>`;
-        }
       } else {
-        primaryBtn = `<div style="text-align:center;font-weight:800;color:#a8f0ca;padding:0.5rem;">👑 همه‌ی ۶ فصل کامل شد!</div>`;
+        primaryBtn = `<div style="text-align:center;font-weight:800;color:#a8f0ca;padding:0.5rem;">👑 همه‌ی ${toFa(STOPS.length)} فصل کامل شد!</div>`;
       }
     }
 
     const extraCode =
-      stop.id === 3 ? ` · کارت: ${SPECIAL.scratch}` :
-      (stop.id === 5 || stop.id === 6) ? ` · نامه: ${SPECIAL.finale}` : "";
+      stop.hasScratchCard ? ` · کارت: ${SPECIAL.scratch}` :
+      stop.isFinale ? ` · نامه: ${SPECIAL.finale}` : "";
 
     els.focus.innerHTML = `
       <div class="stage-card ${isWaitingArr || isReadyStart || isWantingClue ? "alert" : ""}">

@@ -945,7 +945,7 @@
       });
     };
     const xp = computeTotalXp(derived);
-    els.finaleStats.textContent = `👑 ${getRank(xp).title} · ${toFa(xp)} XP · ${toFa(derived.completedChapters.length)} از ۶ مهر`;
+    els.finaleStats.textContent = `👑 ${getRank(xp).title} · ${toFa(xp)} XP · ${toFa(derived.completedChapters.length)} از ${toFa(STOPS.length)} مهر`;
     renderFinaleBody();
     els.finaleModal.classList.remove("hidden");
     launchConfetti();
