@@ -23,7 +23,7 @@ window.DorsaSync = (function () {
     const st = {
       resetId,
       currentChapter: 0,
-      phase: "waiting_start", // waiting_start | clues | waiting_arrival | revealed
+      phase: "intro", // intro | waiting_start | clues | waiting_arrival | revealed
       unlockedClueIndex: 0,
       completedChapters: [],
       scratchUnlocked: false,
@@ -93,9 +93,9 @@ window.DorsaSync = (function () {
           st.pendingNextClue = null;
           st.playerReadyToStart = false;
           st.lastJumpId = envId || String(m.ts || Date.now());
-          if (ch === 0 || m.phase === "waiting_start") {
+          if (ch === 0 || m.phase === "intro" || m.phase === "waiting_start") {
             st.currentChapter = 0;
-            st.phase = "waiting_start";
+            st.phase = m.phase === "intro" ? "intro" : "waiting_start";
             st.unlockedClueIndex = 0;
             st.completedChapters = [];
             st.cipherSlots = {};
@@ -143,6 +143,7 @@ window.DorsaSync = (function () {
         }
       } else if (m.sender === "player") {
         if (m.type === "ready_to_start" && st.currentChapter === 0) {
+          st.phase = "waiting_start";
           st.playerReadyToStart = true;
         } else if (m.type === "cipher_solved" && stop && st.currentChapter === ch && st.phase === "clues") {
           const cIdx = Number(m.clueIndex);

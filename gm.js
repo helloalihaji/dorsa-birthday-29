@@ -11,18 +11,34 @@
   function buildSlides() {
     const list = [
       {
+        key: "intro_0",
+        chapter: 0,
+        phase: "intro",
+        clueIndex: 0,
+        short: "صفحه اول",
+        icon: "🗺️",
+        kicker: "صفحه‌ی صفر · ورود به نقشه‌ی مخفی",
+        dorsaTitle: "مأموریتِ امروزِ تو، درسا!",
+        dorsaEn: "Yerevan Secret Map ♥",
+        dorsaText: "یک نقشه‌ی مخفی وسطِ برف و نورهای ایروان... هیچ مقصدی از قبل لو نمیره ✨ (بعد از کلیک می‌ره به مقدمه‌ی داستانی فصل صفر)",
+        venue: "اولین صفحه‌ی بعد از اسکن QR",
+        address: "شروع کامل از صفر",
+        adminNote: "اگر روی این اسلاید «جامپ» بزنی، گوشی درسا کامل برمی‌گرده به اولین صفحه (صفحه‌ی شروع نقشه + مقدمه)!",
+        coords: [40.179964, 44.508632],
+      },
+      {
         key: "wait_0",
         chapter: 0,
         phase: "waiting_start",
         clueIndex: 0,
-        short: "شروع",
+        short: "انتظار",
         icon: "🕯️",
-        kicker: "قدمِ صفر · انتظارِ شروع",
+        kicker: "قدمِ انتظار · بعد از خواندن مقدمه",
         dorsaTitle: "جادوی امشب داره بیدار میشه...",
         dorsaText: "پاکتِ اول تا لحظاتی دیگه باز میشه ✨",
-        venue: "شروع از خانه (بعد از خواندن مقدمه)",
+        venue: "شروع از خانه (درسا مقدمه رو خوند)",
         address: "Vardan Ajemyan St",
-        adminNote: "وقتی درسا مقدمه رو خوند و زد «آماده‌ام»، روی همین صفحه صبر می‌کنه تا تو اسلاید بعدی (فصل ۱ · قدم ۱) رو جامپ کنی.",
+        adminNote: "وقتی درسا مقدمه رو خوند و زد «آماده‌ام»، روی همین صفحه صبر می‌کنه تا تو اسلاید بعدی (فصل ۱ · قدم ۱) رو براش باز کنی.",
         coords: [40.179964, 44.508632],
       },
     ];
@@ -143,7 +159,9 @@
   }
 
   function getLiveSlideIndex() {
-    if (derived.currentChapter === 0 || derived.phase === "waiting_start") return 0;
+    if (derived.currentChapter === 0) {
+      return derived.phase === "waiting_start" ? 1 : 0;
+    }
     if (derived.finaleUnlocked) return SLIDES.length - 1;
     if (derived.phase === "revealed") {
       const i = SLIDES.findIndex((s) => s.chapter === derived.currentChapter && s.phase === "revealed");
@@ -180,7 +198,7 @@
     let nextTargetIdx = Math.min(liveIdx + 1, SLIDES.length - 1);
     if (derived.currentChapter === 0 && derived.playerReadyToStart) {
       msg = "🔔 درسا مقدمه رو خوند و آماده‌ی شروعه!";
-      nextTargetIdx = 1;
+      nextTargetIdx = 2;
     } else if (derived.pendingArrivalChapter) {
       msg = `🔔 درسا زد «رسیدیم!» در فصل ${toFa(derived.pendingArrivalChapter)}!`;
       const revIdx = SLIDES.findIndex((s) => s.chapter === derived.pendingArrivalChapter && s.phase === "revealed");

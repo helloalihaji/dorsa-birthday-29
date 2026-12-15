@@ -936,7 +936,17 @@
           window.DorsaWebGL?.unmountCandleShader();
           els.finaleModal?.classList.add("hidden");
         }
+        if (next.phase === "intro") {
+          ui.introDismissed = false;
+          saveUi();
+          els.app.classList.add("hidden");
+          els.prologue.classList.add("hidden");
+          els.intro.classList.remove("hidden");
+          return;
+        }
+        ui.introDismissed = true;
         saveUi();
+        els.prologue.classList.add("hidden");
         SoundFX.clueStep();
       } else if (next.currentChapter !== prev.currentChapter && next.phase === "clues") {
         ui.viewedClueIndex = 0;
@@ -986,6 +996,15 @@
         SoundFX.whisper();
         showToast("✨", "یک نجوا توی برف...", next.lastWhisper.text);
       }
+    }
+
+    if (isHydration && next.phase === "intro") {
+      ui.introDismissed = false;
+      saveUi();
+      els.app.classList.add("hidden");
+      els.prologue.classList.add("hidden");
+      els.intro.classList.remove("hidden");
+      return;
     }
 
     if (ui.introDismissed) {
