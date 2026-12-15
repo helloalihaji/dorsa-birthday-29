@@ -283,10 +283,9 @@
     }
     const info = thermalInfo(stop, activeClue);
     document.body.dataset.heat = info.cls;
-    const arrow = document.getElementById("compass-arrow");
+    window.DorsaCompass?.setTarget(info.angle, Boolean(userCoords));
     const heatEl = document.getElementById("compass-heat");
     const dirEl = document.getElementById("compass-dir");
-    if (arrow) arrow.style.transform = `rotate(${Math.round(info.angle)}deg)`;
     if (heatEl) heatEl.textContent = info.heat;
     if (dirEl) dirEl.textContent = info.dir;
   }
@@ -523,16 +522,13 @@
             ? `<div class="time-pill" style="color:#a8f0ca;border-color:rgba(92,224,158,0.45);background:rgba(47,163,107,0.18);">✓ کدِ «${stopSlots[slotKey]}» ثبت شد!</div>`
             : "";
 
+        const compassMarkup = window.DorsaCompass
+          ? window.DorsaCompass.renderHtml(cInfo.angle, isCipherClue)
+          : `<div class="compass-big ${isCipherClue ? "compact" : ""}"></div>`;
+
         centerBodyHtml = `
           ${cryptexHtml}
-          <div class="compass-big ${isCipherClue ? "compact" : ""}">
-            ${renderCompassBezelSvg()}
-            <div id="compass-arrow" class="compass-big-arrow" style="transform:rotate(${Math.round(cInfo.angle)}deg)">
-              <svg viewBox="0 0 24 24" width="40" height="40" fill="none">
-                <path d="M12 1.5L18.5 19.5L12 15.2L5.5 19.5L12 1.5Z" fill="#b72a2c" stroke="#fff7e6" stroke-width="1.3"/>
-              </svg>
-            </div>
-          </div>
+          ${compassMarkup}
           <div id="compass-heat" class="heat-headline">${cInfo.heat}</div>
           <div id="compass-dir" class="heat-dir">${cInfo.dir}</div>
           <p class="big-clue-text">${rich(clue.text)}</p>
@@ -556,6 +552,10 @@
           ` : ""}
         </article>
       `;
+
+      if (!isTaxiClue) {
+        window.DorsaCompass?.setTarget(cInfo.angle, Boolean(userCoords));
+      }
 
       const submitCipher = () => {
         const inp = document.getElementById("cipher-answer-input");
