@@ -34,6 +34,7 @@ window.DorsaSync = (function () {
       playerReadyToStart: false,
       cipherSlots: {},
       lastSolvedCipher: null,
+      lastJumpId: null,
       lastWhisper: null,
     };
 
@@ -85,6 +86,49 @@ window.DorsaSync = (function () {
           st.scratchUnlocked = true;
         } else if (m.type === "unlock_finale") {
           st.finaleUnlocked = true;
+        } else if (m.type === "lock_finale") {
+          st.finaleUnlocked = false;
+        } else if (m.type === "jump_to" && stop) {
+          st.currentChapter = ch;
+          st.pendingArrivalChapter = null;
+          st.pendingNextClue = null;
+          st.playerReadyToStart = false;
+          st.lastJumpId = envId || String(m.ts || Date.now());
+          if (m.phase === "revealed") {
+            if (!st.completedChapters.includes(ch)) st.completedChapters.push(ch);
+            st.completedChapters.sort((a, b) => a - b);
+            st.phase = "revealed";
+            st.unlockedClueIndex = stop.clues.length - 1;
+            fillStopCipherSlots(stop, stop.clues.length - 1);
+          } else {
+            const cIdx = Math.max(0, Math.min(Number(m.clueIndex || 0), stop.clues.length - 1));
+            st.completedChapters = st.completedChapters.filter((id) => id < ch);
+            st.phase = "clues";
+            st.unlockedClueIndex = cIdx;
+            st.cipherSlots[ch] = {};
+            if (cIdx > 0) fillStopCipherSlots(stop, cIdx - 1);
+          }
+          if (ch < STOPS.length) st.finaleUnlocked = false;
+        } else if (m.type === "lock_chapter" && stop) {
+          st.completedChapters = st.completedChapters.filter((id) => id < ch);
+          delete st.cipherSlots[ch];
+          st.pendingArrivalChapter = null;
+          st.pendingNextClue = null;
+          st.lastJumpId = envId || String(m.ts || Date.now());
+          if (stop.isFinale) st.finaleUnlocked = false;
+          if (ch <= 1) {
+            st.currentChapter = 0;
+            st.phase = "waiting_start";
+            st.unlockedClueIndex = 0;
+            st.finaleUnlocked = false;
+          } else {
+            const prevStop = stopById(ch - 1);
+            st.currentChapter = ch - 1;
+            st.phase = "revealed";
+            st.unlockedClueIndex = prevStop ? prevStop.clues.length - 1 : 0;
+            if (!st.completedChapters.includes(ch - 1)) st.completedChapters.push(ch - 1);
+            st.completedChapters.sort((a, b) => a - b);
+          }
         } else if (m.type === "whisper" && m.text) {
           st.lastWhisper = { id: envId, text: m.text, time: envTime || Math.floor(Date.now() / 1000) };
         }

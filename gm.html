@@ -59,7 +59,13 @@
     /* Sub-step Clue Track inside focused stage */
     .substeps { display:flex; flex-direction:column; gap:0.42rem; margin-bottom:1rem; }
     .substep { display:flex; flex-direction:column; gap:0.35rem; padding:0.65rem 0.78rem; border-radius:13px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); font-size:0.82rem; }
-    .substep-row { display:flex; align-items:center; justify-content:space-between; gap:0.6rem; }
+    .substep-row { display:flex; align-items:center; justify-content:space-between; gap:0.5rem; }
+    .jump-chip { flex-shrink:0; border:1px solid rgba(229,193,120,0.42); background:rgba(229,193,120,0.14); color:var(--gold-b); border-radius:9px; padding:0.22rem 0.55rem; font-size:0.7rem; font-weight:800; cursor:pointer; min-height:30px; }
+    .jump-chip:active { transform:scale(0.94); }
+    .ctrl-grid { display:grid; grid-template-columns:1fr 1fr; gap:0.45rem; margin-top:0.75rem; padding-top:0.75rem; border-top:1px dashed rgba(229,193,120,0.24); }
+    .ctrl-btn { min-height:42px; border-radius:12px; border:1px solid rgba(255,255,255,0.14); background:rgba(255,255,255,0.05); color:var(--ivory); font-size:0.76rem; font-weight:700; padding:0.4rem 0.55rem; cursor:pointer; }
+    .ctrl-btn:active { transform:scale(0.96); }
+    .ctrl-btn.lock { border-color:rgba(248,113,113,0.42); background:rgba(220,38,38,0.14); color:#fecaca; }
     .gm-note { font-size:0.75rem; line-height:1.65; color:#fde6a8; background:rgba(229,193,120,0.1); border:1px dashed rgba(229,193,120,0.34); border-radius:10px; padding:0.42rem 0.62rem; }
     .substep.open { border-color:rgba(229,193,120,0.45); background:rgba(229,193,120,0.1); color:var(--ivory); }
     .substep.done { opacity:0.52; border-color:rgba(92,224,158,0.3); }

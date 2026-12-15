@@ -2165,6 +2165,187 @@ body::before { opacity: 0 !important; }
   box-shadow: 0 8px 20px rgba(148, 27, 32, 0.34);
 }
 
+/* True 3D Luxury Sealed Antique Letter Envelope + Opening Choreography */
+.env3d-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.15rem;
+  padding: 1.2rem 0 0.65rem;
+}
+.env3d-scene {
+  width: 274px;
+  height: 186px;
+  perspective: 1100px;
+  cursor: pointer;
+}
+.env3d-envelope {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(10deg) rotateY(-5deg);
+  transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: envFloat3d 3.4s ease-in-out infinite alternate;
+}
+@keyframes envFloat3d {
+  0% { transform: rotateX(10deg) rotateY(-5deg) translateY(0px); }
+  100% { transform: rotateX(6deg) rotateY(4deg) translateY(-8px); }
+}
+.env3d-scene.opening .env3d-envelope {
+  animation: none;
+  transform: rotateX(4deg) rotateY(0deg) translateY(10px);
+}
+.env3d-back {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  background: linear-gradient(160deg, #e5c690 0%, #c89d5c 100%);
+  border: 1.6px solid #754a20;
+  box-shadow: 0 26px 46px rgba(34, 20, 8, 0.44), 0 6px 14px rgba(34, 20, 8, 0.28);
+}
+.env3d-letter-peek {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 14px;
+  height: 156px;
+  border-radius: 8px;
+  background:
+    repeating-linear-gradient(180deg, transparent 0px, transparent 19px, rgba(132, 86, 40, 0.16) 20px),
+    linear-gradient(175deg, #fffaf0 0%, #f3dfb8 100%);
+  border: 1px solid #966634;
+  box-shadow: 0 4px 14px rgba(42, 22, 6, 0.2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: 1.15rem;
+  transform: translateY(0) translateZ(2px);
+  transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1) 240ms;
+  z-index: 2;
+}
+.env3d-peek-title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #8f1d20;
+}
+.env3d-scene.opening .env3d-letter-peek {
+  transform: translateY(-78px) translateZ(10px) scale(1.03);
+}
+.env3d-pocket-left {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: 12px;
+  clip-path: polygon(0 0, 52% 54%, 0 100%);
+  background: linear-gradient(120deg, #f5e4c2 0%, #dfc08c 100%);
+  border-left: 1.5px solid #7a4e24;
+}
+.env3d-pocket-right {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: 12px;
+  clip-path: polygon(100% 0, 48% 54%, 100% 100%);
+  background: linear-gradient(240deg, #f3e0bb 0%, #d8b57d 100%);
+  border-right: 1.5px solid #7a4e24;
+}
+.env3d-pocket-bottom {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: 12px;
+  clip-path: polygon(0 100%, 50% 47%, 100% 100%);
+  background: linear-gradient(180deg, #f8ebd0 0%, #e5c690 100%);
+  box-shadow: inset 0 -1px 0 #7a4e24;
+}
+.env3d-ribbon {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 12px;
+  margin-top: -6px;
+  z-index: 5;
+  background: linear-gradient(180deg, #d8363a 0%, #99191d 60%, #6b0f12 100%);
+  border-block: 1px solid rgba(255, 224, 150, 0.55);
+  box-shadow: 0 3px 8px rgba(40, 12, 8, 0.35);
+  transition: opacity 280ms ease;
+}
+.env3d-flap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 112px;
+  z-index: 6;
+  transform-origin: top center;
+  transform: rotateX(0deg);
+  transition: transform 580ms cubic-bezier(0.22, 1, 0.36, 1) 120ms;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  background: linear-gradient(180deg, #fbf0d9 0%, #ebd2a4 68%, #d4ae72 100%);
+  filter: drop-shadow(0 6px 8px rgba(52, 28, 10, 0.34));
+}
+.env3d-scene.opening .env3d-flap {
+  transform: rotateX(176deg);
+  z-index: 1;
+}
+.env3d-wax-seal {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 56px;
+  height: 56px;
+  margin-left: -28px;
+  margin-top: -28px;
+  z-index: 7;
+  border-radius: 50% 48% 52% 49% / 49% 52% 48% 51%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 32% 28%, #e24246 0%, #a81c21 58%, #6d0e12 100%);
+  border: 2px solid #f5cf7e;
+  box-shadow:
+    inset 0 2px 6px rgba(255, 214, 210, 0.45),
+    inset 0 -3px 6px rgba(62, 6, 8, 0.55),
+    0 8px 20px rgba(78, 12, 16, 0.52);
+  transition: transform 320ms ease, opacity 260ms ease;
+}
+.env3d-wax-mark { font-size: 1.55rem; color: #ffe4a8; text-shadow: 0 1px 2px rgba(58, 6, 8, 0.7); }
+.env3d-scene.opening .env3d-wax-seal { transform: scale(1.45) rotate(18deg); opacity: 0; }
+.env3d-scene.opening .env3d-ribbon { opacity: 0; }
+
+.old-letter-headline {
+  margin: 0 0 0.85rem;
+  font-size: 1.12rem;
+  font-weight: 900;
+  color: #961d21;
+  line-height: 1.5;
+}
+.old-letter-text em { font-style: italic; color: #8c1e22; font-weight: 700; }
+.secret-final-step {
+  margin-top: 1.15rem;
+  padding: 0.95rem 0.95rem 0.85rem;
+  border-radius: 14px;
+  border: 1.6px dashed #9e1f23;
+  background: radial-gradient(circle at 50% 0%, rgba(255, 224, 140, 0.38), rgba(255, 250, 236, 0.62));
+}
+.secret-step-title {
+  font-size: 0.98rem;
+  font-weight: 900;
+  color: #981c20;
+  margin-bottom: 0.55rem;
+}
+.secret-step-body { font-size: 0.9rem; font-weight: 600; line-height: 1.92; color: #2d180a; }
+.secret-step-body p { margin: 0 0 0.55rem; }
+.secret-step-outro {
+  margin-top: 0.65rem;
+  font-size: 0.94rem;
+  font-weight: 900;
+  color: #961d21;
+  text-align: center;
+}
+
 .old-scroll-wrap {
   margin: 0.35rem 0 0.95rem;
   animation: unrollScroll 620ms cubic-bezier(0.22, 1, 0.36, 1);

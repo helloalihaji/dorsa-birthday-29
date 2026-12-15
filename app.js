@@ -81,6 +81,12 @@
 
   function toFa(v) { return String(v).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[d]); }
   function rich(s) { return s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>"); }
+  function formatLetterText(s) {
+    return String(s || "")
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/\*(.+?)\*/g, "<em>$1</em>")
+      .replace(/\n/g, "<br>");
+  }
   function getStop(id) { return STOPS.find((s) => s.id === Number(id)); }
 
   function computeTotalXp(st) {
@@ -702,7 +708,7 @@
 
     let specialGateHtml = "";
     if (stop.isFinale && derived.finaleUnlocked) {
-      specialGateHtml = `<button class="btn-gold btn-hero" id="open-finale-btn" type="button">🍾 باز کردن بطریِ نامه‌ی ۲۹ سالگی! ❤️</button>`;
+      specialGateHtml = `<button class="btn-gold btn-hero" id="open-finale-btn" type="button">💌 باز کردنِ نامه‌ی مهروموم‌شده‌ی ۲۹ سالگی! ❤️</button>`;
     }
 
     const decodedKeycardHtml = stop.isCipherHunt && stop.cipherMeta
@@ -780,70 +786,67 @@
     if (!derived.finaleUnlocked) return;
     window.DorsaWebGL?.unmountCandleShader();
 
-    const renderBottle = () => {
+    const renderSealedEnvelope = () => {
       els.finaleLetter.innerHTML = `
-        <div class="bottle-stage">
-          <button id="open-bottle-btn" class="glass-bottle-btn" type="button" aria-label="باز کردن بطری نامه">
-            <svg viewBox="0 0 180 250" width="168" height="232" fill="none" class="bottle-svg">
-              <defs>
-                <linearGradient id="glassBody" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stop-color="rgba(225,244,255,0.62)" />
-                  <stop offset="28%" stop-color="rgba(186,222,242,0.22)" />
-                  <stop offset="76%" stop-color="rgba(176,214,236,0.18)" />
-                  <stop offset="100%" stop-color="rgba(235,248,255,0.58)" />
-                </linearGradient>
-                <linearGradient id="scrollRoll" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stop-color="#d8b477" />
-                  <stop offset="48%" stop-color="#f9ecd0" />
-                  <stop offset="100%" stop-color="#c99f5d" />
-                </linearGradient>
-              </defs>
-              <!-- Cork Stopper + Crimson Wax Seal -->
-              <g id="bottle-cork" class="bottle-cork">
-                <rect x="74" y="14" width="32" height="30" rx="5" fill="#b47e49" stroke="#5c391c" stroke-width="2" />
-                <path d="M72 22 Q90 28 108 22 L106 34 Q90 38 74 34 Z" fill="#b8272a" stroke="#661215" stroke-width="1.3" />
-                <circle cx="90" cy="27" r="6" fill="#d9383c" stroke="#f7d894" stroke-width="1.2" />
-              </g>
-              <!-- Glass Bottle Neck & Shoulders -->
-              <path d="M68 42 H112 V50 H106 V78 C106 94 136 106 136 136 V218 C136 232 124 240 90 240 C56 240 44 232 44 218 V136 C44 106 74 94 74 78 V50 H68 Z" fill="url(#glassBody)" stroke="#4c6b82" stroke-width="2.4" />
-              <!-- Rolled Vintage Parchment Scroll Inside the Bottle -->
-              <g transform="rotate(-7 90 168)">
-                <rect x="72" y="106" width="36" height="114" rx="8" fill="url(#scrollRoll)" stroke="#6b4220" stroke-width="1.8" />
-                <ellipse cx="90" cy="108" rx="18" ry="5" fill="#e8cd98" stroke="#6b4220" stroke-width="1.4" />
-                <rect x="71" y="156" width="38" height="10" rx="3" fill="#b8272a" stroke="#681316" stroke-width="1.2" />
-                <circle cx="90" cy="161" r="7" fill="#d13438" stroke="#f8e0a4" stroke-width="1.2" />
-              </g>
-              <!-- Specular Glass Reflections & Sparkles -->
-              <path d="M56 136 V214" stroke="rgba(255,255,255,0.75)" stroke-width="4" stroke-linecap="round" />
-              <path d="M126 142 V202" stroke="rgba(255,255,255,0.4)" stroke-width="2.5" stroke-linecap="round" />
-              <circle cx="32" cy="94" r="3" fill="#ffd86b" />
-              <circle cx="148" cy="108" r="2.5" fill="#ffd86b" />
-              <circle cx="144" cy="64" r="3.5" fill="#ffd86b" />
-            </svg>
-            <div class="bottle-cta">🍾 بطری رو لمس کن تا نامه باز بشه ✨</div>
-          </button>
+        <div class="env3d-stage">
+          <div id="env3d-box" class="env3d-scene" role="button" tabindex="0" aria-label="باز کردن پاکت نامه عاشقانه">
+            <div class="env3d-envelope">
+              <div class="env3d-back"></div>
+              <div class="env3d-letter-peek">
+                <div class="env3d-peek-lines"></div>
+                <span class="env3d-peek-title">برای درسایِ من...</span>
+              </div>
+              <div class="env3d-pocket-left"></div>
+              <div class="env3d-pocket-right"></div>
+              <div class="env3d-pocket-bottom"></div>
+              <div class="env3d-ribbon"></div>
+              <div class="env3d-flap"></div>
+              <div class="env3d-wax-seal" aria-hidden="true">
+                <span class="env3d-wax-mark">♥</span>
+              </div>
+            </div>
+          </div>
+          <button id="open-env3d-btn" class="bottle-cta" type="button">💌 مهرِ مومی رو بشکن و نامه رو بخون ✨</button>
         </div>
       `;
 
-      document.getElementById("open-bottle-btn")?.addEventListener("click", () => {
-        const cork = document.getElementById("bottle-cork");
-        if (cork) cork.classList.add("popped");
+      let opened = false;
+      const triggerOpen = () => {
+        if (opened) return;
+        opened = true;
+        const box = document.getElementById("env3d-box");
+        box?.classList.add("opening");
         SoundFX.waxBreak();
         launchConfetti();
-        setTimeout(renderUnrolledScroll, 420);
-      });
+        setTimeout(renderFullLetter, 860);
+      };
+      document.getElementById("env3d-box")?.addEventListener("click", triggerOpen);
+      document.getElementById("open-env3d-btn")?.addEventListener("click", triggerOpen);
     };
 
-    const renderUnrolledScroll = () => {
-      const paras = (REWARDS.finaleLetter || []).map((p) => `<p>${p}</p>`).join("");
+    const renderFullLetter = () => {
+      const headline = REWARDS.finaleHeadline || "";
+      const paras = (REWARDS.finaleLetter || []).map((p) => `<p>${formatLetterText(p)}</p>`).join("");
       const sign = REWARDS.finaleSign || "";
+      const secTitle = REWARDS.finaleSecretTitle || "";
+      const secBody = (REWARDS.finaleSecretBody || []).map((p) => `<p>${formatLetterText(p)}</p>`).join("");
+      const secOutro = REWARDS.finaleSecretOutro || "";
+
       els.finaleLetter.innerHTML = `
         <div class="old-scroll-wrap">
           <div class="scroll-rod top"></div>
           <div class="old-letter-paper">
             <div class="old-letter-date">ایروان · ۱۶ دسامبر ۲۰۲۶</div>
+            ${headline ? `<h3 class="old-letter-headline">${headline}</h3>` : ""}
             <div class="old-letter-text">${paras}</div>
             ${sign ? `<div class="old-letter-sign">${sign}</div>` : ""}
+            ${secTitle ? `
+              <div class="secret-final-step">
+                <div class="secret-step-title">${secTitle}</div>
+                <div class="secret-step-body">${secBody}</div>
+                ${secOutro ? `<div class="secret-step-outro">${secOutro}</div>` : ""}
+              </div>
+            ` : ""}
           </div>
           <div class="scroll-rod bottom"></div>
         </div>
@@ -856,6 +859,8 @@
           </div>
         </div>
       `;
+      const modalCard = els.finaleModal.querySelector(".modal-card");
+      if (modalCard) modalCard.scrollTop = 0;
       requestAnimationFrame(() => {
         const c = document.getElementById("candle-webgl");
         const ok = window.DorsaWebGL && window.DorsaWebGL.mountCandleShader(c);
@@ -866,7 +871,7 @@
       });
     };
 
-    renderBottle();
+    renderSealedEnvelope();
     els.finaleModal.classList.remove("hidden");
     launchConfetti();
   }
@@ -878,6 +883,8 @@
       decryptShownForStop = null;
       activeStoryCard = null;
       saveUi();
+      window.DorsaWebGL?.unmountCandleShader();
+      els.finaleModal?.classList.add("hidden");
       els.decryptOverlay?.classList.add("hidden");
       els.app.classList.add("hidden");
       els.prologue.classList.add("hidden");
@@ -888,7 +895,21 @@
     prevDerived = JSON.parse(JSON.stringify(next));
 
     if (!isHydration && prev) {
-      if (next.currentChapter !== prev.currentChapter && next.phase === "clues") {
+      const wasJump = next.lastJumpId && next.lastJumpId !== prev.lastJumpId;
+      if (wasJump) {
+        ui.viewedClueIndex = next.unlockedClueIndex || 0;
+        ui.intermissionForStop = null;
+        ui.waitingNextClue = null;
+        activeStoryCard = null;
+        if (!next.completedChapters.includes(2)) decryptShownForStop = null;
+        els.decryptOverlay?.classList.add("hidden");
+        if (!next.finaleUnlocked) {
+          window.DorsaWebGL?.unmountCandleShader();
+          els.finaleModal?.classList.add("hidden");
+        }
+        saveUi();
+        SoundFX.clueStep();
+      } else if (next.currentChapter !== prev.currentChapter && next.phase === "clues") {
         ui.viewedClueIndex = 0;
         ui.intermissionForStop = null;
         activeStoryCard = null;
@@ -916,6 +937,10 @@
         activeStoryCard = null;
         saveUi();
         SoundFX.clueStep();
+      }
+      if (!next.finaleUnlocked && prev.finaleUnlocked) {
+        window.DorsaWebGL?.unmountCandleShader();
+        els.finaleModal?.classList.add("hidden");
       }
       if (next.finaleUnlocked && !prev.finaleUnlocked) {
         playSealBreak();

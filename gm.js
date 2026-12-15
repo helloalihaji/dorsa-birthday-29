@@ -85,10 +85,21 @@
       const stepDone = done || (isLive && idx < openIdx);
       const stepCur = isLive && !done && idx === openIdx;
       const cls = stepDone ? "substep done" : stepCur ? "substep open" : "substep";
-      const tag = stepDone ? "✓ باز شد" : stepCur ? "● روی گوشی درسا" : "🔒 قفل";
+      const tag = stepCur ? "● فعلی" : stepDone ? "✓ باز" : "🔒";
       const plain = c.text.replace(/\*\*/g, "");
       const gmGuideHtml = c.gmNote ? `<div class="gm-note">📖 راهنمای علی: ${c.gmNote}</div>` : "";
-      return `<div class="${cls}"><div class="substep-row"><span>${c.label}: ${plain}</span><span class="substep-tag">${tag}</span></div>${gmGuideHtml}</div>`;
+      return `
+        <div class="${cls}">
+          <div class="substep-row">
+            <span>${c.label}: ${plain}</span>
+            <div style="display:flex;align-items:center;gap:0.35rem;flex-shrink:0;">
+              <span class="substep-tag">${tag}</span>
+              <button class="jump-chip" data-act="jump_clue" data-ch="${stop.id}" data-clue="${idx}" type="button">🎯 جامپ</button>
+            </div>
+          </div>
+          ${gmGuideHtml}
+        </div>
+      `;
     }).join("");
 
     let gmCryptexHtml = "";
@@ -125,6 +136,19 @@
       }
     }
 
+    const freeControlsHtml = `
+      <div class="ctrl-grid">
+        <button class="ctrl-btn" data-act="jump_clue" data-ch="${stop.id}" data-clue="0" type="button">🎯 جامپ به شروع فصل ${toFa(stop.id)}</button>
+        <button class="ctrl-btn" data-act="jump_reveal" data-ch="${stop.id}" type="button">👁️ جامپ به صفحه‌ی کشف</button>
+        <button class="ctrl-btn lock" data-act="lock_ch" data-ch="${stop.id}" type="button">🔒 قفل کردن فصل ${toFa(stop.id)}</button>
+        ${stop.isFinale && derived.finaleUnlocked
+          ? `<button class="ctrl-btn lock" data-act="lock_finale" type="button">🔒 قفل مجدد نامه</button>`
+          : stop.isFinale
+            ? `<button class="ctrl-btn" data-act="finale" type="button">❤️ باز کردن مستقیم نامه</button>`
+            : `<button class="ctrl-btn" data-act="approve" data-ch="${stop.id}" type="button">✅ آنلاک کامل فصل ${toFa(stop.id)}</button>`}
+      </div>
+    `;
+
     els.focus.innerHTML = `
       <div class="stage-card ${isWaitingArr || isReadyStart || isWantingClue ? "alert" : ""}">
         <div class="st-top">
@@ -137,6 +161,7 @@
         <div class="substeps">${substepsHtml}</div>
         ${primaryBtn}
         ${secondaryBtn ? `<div class="meta-bar" style="justify-content:center;">${secondaryBtn}</div>` : ""}
+        ${freeControlsHtml}
       </div>
     `;
 
@@ -159,9 +184,27 @@
       if (await sendCmd({ type: "approve_arrival", chapter: ch })) {
         showToast(els.toastStages, `✅ راز فصل ${toFa(ch)} روی گوشی درسا باز شد!`);
       }
+    } else if (act === "jump_clue") {
+      if (await sendCmd({ type: "jump_to", chapter: ch, phase: "clues", clueIndex: clueIdx })) {
+        selectedId = ch;
+        showToast(els.toastStages, `🎯 گوشی درسا جامپ شد به فصل ${toFa(ch)} · قدم ${toFa(clueIdx + 1)}!`);
+      }
+    } else if (act === "jump_reveal") {
+      if (await sendCmd({ type: "jump_to", chapter: ch, phase: "revealed" })) {
+        selectedId = ch;
+        showToast(els.toastStages, `👁️ گوشی درسا جامپ شد به صفحه‌ی کشفِ فصل ${toFa(ch)}!`);
+      }
+    } else if (act === "lock_ch") {
+      if (await sendCmd({ type: "lock_chapter", chapter: ch })) {
+        showToast(els.toastStages, `🔒 فصل ${toFa(ch)} قفل شد و درسا برگشت عقب!`);
+      }
     } else if (act === "finale") {
       if (await sendCmd({ type: "unlock_finale" })) {
         showToast(els.toastStages, "❤️ نامه ۲۹ سالگی روی گوشی درسا باز شد!");
+      }
+    } else if (act === "lock_finale") {
+      if (await sendCmd({ type: "lock_finale" })) {
+        showToast(els.toastStages, "🔒 نامه‌ی فینال دوباره قفل شد!");
       }
     }
   }
