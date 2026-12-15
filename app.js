@@ -353,16 +353,61 @@
     }).join("");
   }
 
+  function renderWaitClockStage(title, sub, tickLabel, topPillHtml, extraHtml) {
+    return `
+      <article class="center-stage">
+        <div class="vintage-watch-wrap" aria-label="ساعت انتظار">
+          <div class="watch-crown"></div>
+          <svg class="vintage-watch-svg" viewBox="0 0 140 140" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="watchBrass" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#fff0c2" />
+                <stop offset="35%" stop-color="#d49b42" />
+                <stop offset="70%" stop-color="#87551b" />
+                <stop offset="100%" stop-color="#e5b864" />
+              </linearGradient>
+              <radialGradient id="watchFace" cx="45%" cy="38%" r="62%">
+                <stop offset="0%" stop-color="#fffbf2" />
+                <stop offset="75%" stop-color="#f2dfb8" />
+                <stop offset="100%" stop-color="#d5b179" />
+              </radialGradient>
+            </defs>
+            <circle cx="70" cy="70" r="65" fill="url(#watchBrass)" stroke="#4c2d0e" stroke-width="2" />
+            <circle cx="70" cy="70" r="57" fill="url(#watchFace)" stroke="#7a4c20" stroke-width="1.3" />
+            <circle cx="70" cy="70" r="50" stroke="rgba(94,57,30,0.3)" stroke-width="1" stroke-dasharray="1.5 5" />
+            <text x="70" y="31" text-anchor="middle" fill="#4a2a12" font-family="Cormorant Garamond, Georgia, serif" font-size="11" font-weight="700">XII</text>
+            <text x="70" y="116" text-anchor="middle" fill="#4a2a12" font-family="Cormorant Garamond, Georgia, serif" font-size="11" font-weight="700">VI</text>
+            <text x="112" y="74" text-anchor="middle" fill="#4a2a12" font-family="Cormorant Garamond, Georgia, serif" font-size="11" font-weight="700">III</text>
+            <text x="28" y="74" text-anchor="middle" fill="#4a2a12" font-family="Cormorant Garamond, Georgia, serif" font-size="11" font-weight="700">IX</text>
+            <line x1="70" y1="70" x2="70" y2="44" stroke="#3b2210" stroke-width="3.2" stroke-linecap="round" class="watch-hand-hour" />
+            <line x1="70" y1="70" x2="94" y2="56" stroke="#5a3519" stroke-width="2.2" stroke-linecap="round" class="watch-hand-min" />
+            <g class="watch-hand-sec">
+              <line x1="70" y1="80" x2="70" y2="28" stroke="#b72a2c" stroke-width="1.6" stroke-linecap="round" />
+              <circle cx="70" cy="28" r="2.2" fill="#b72a2c" />
+            </g>
+            <circle cx="70" cy="70" r="5.2" fill="url(#watchBrass)" stroke="#4c2d0e" stroke-width="1.3" />
+          </svg>
+        </div>
+        ${topPillHtml || ""}
+        <h2 class="intermission-title">${title}</h2>
+        <p class="intermission-copy">${sub}</p>
+        <div class="tick-pill" aria-live="off">
+          <span class="tick-dot"></span>
+          <span>${tickLabel || "در انتظارِ نشانه‌ی بعدی..."}</span>
+        </div>
+        ${extraHtml || ""}
+      </article>
+    `;
+  }
+
   function renderStage() {
     if (derived.currentChapter === 0 || derived.phase === "waiting_start") {
       delete document.body.dataset.heat;
-      els.stage.innerHTML = `
-        <article class="center-stage">
-          <div class="radar-pulse" style="margin-bottom:1.4rem;">🕯️</div>
-          <h2 class="reveal-hero-title" style="margin-bottom:0.55rem;">جادوی امشب داره بیدار میشه...</h2>
-          <p class="reveal-hero-story">پاکتِ اول تا لحظاتی دیگه باز میشه ✨</p>
-        </article>
-      `;
+      els.stage.innerHTML = renderWaitClockStage(
+        "جادوی امشب داره بیدار میشه...",
+        "تیک‌تاک... پاکتِ اول تا لحظاتی دیگه باز میشه ✨",
+        "در انتظارِ شروعِ مأموریت..."
+      );
       return;
     }
 
@@ -441,16 +486,13 @@
 
       if (isWaitingNext) {
         delete document.body.dataset.heat;
-        els.stage.innerHTML = `
-          <article class="center-stage">
-            <div class="radar-pulse" style="margin-bottom:1.4rem;">🧭</div>
-            <h2 class="reveal-hero-title" style="margin-bottom:0.55rem;">قفلِ قدم بعدی نزدیکه...</h2>
-            <p class="reveal-hero-story">وقتی دقیقاً به این نقطه برسی،<br>سرنخ بعدی خودش آنلاک میشه ✨</p>
-            <div style="margin-top:1rem;">
-              <button class="btn-ghost" id="back-from-wait-clue" type="button">→ برگشت به سرنخ فعلی</button>
-            </div>
-          </article>
-        `;
+        els.stage.innerHTML = renderWaitClockStage(
+          "قفلِ قدم بعدی نزدیکه...",
+          "وقتی دقیقاً به این نقطه برسی،<br>سرنخ بعدی خودش آنلاک میشه ✨",
+          "تیک‌تاک... در انتظارِ سیگنالِ نقطه",
+          "",
+          `<div style="margin-top:1rem;"><button class="btn-ghost" id="back-from-wait-clue" type="button">→ برگشت به سرنخ فعلی</button></div>`
+        );
         document.getElementById("back-from-wait-clue")?.addEventListener("click", () => {
           ui.waitingNextClue = null;
           renderStage();
@@ -671,13 +713,11 @@
     if (derived.phase === "waiting_arrival") {
       delete document.body.dataset.heat;
       const m = MYSTERY_WAIT_COPY[stop.id] || { icon: "✨", title: "در حال گشودنِ راز...", sub: "چند لحظه صبر کن ✨" };
-      els.stage.innerHTML = `
-        <article class="center-stage">
-          <div class="radar-pulse" style="margin-bottom:1.5rem;">${m.icon}</div>
-          <h2 class="reveal-hero-title" style="margin-bottom:0.55rem;">${m.title}</h2>
-          <p class="reveal-hero-story">${m.sub}</p>
-        </article>
-      `;
+      els.stage.innerHTML = renderWaitClockStage(
+        m.title,
+        m.sub,
+        "تیک‌تاک... در حالِ گشودنِ پاکت"
+      );
       return;
     }
 
@@ -687,51 +727,12 @@
     const isLastStop = stop.id === STOPS.length;
 
     if (ui.intermissionForStop === stop.id && !isLastStop) {
-      els.stage.innerHTML = `
-        <article class="center-stage">
-          <div class="vintage-watch-wrap" aria-label="ساعت انتظار">
-            <div class="watch-crown"></div>
-            <svg class="vintage-watch-svg" viewBox="0 0 140 140" fill="none" aria-hidden="true">
-              <defs>
-                <linearGradient id="watchBrass" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#fff0c2" />
-                  <stop offset="35%" stop-color="#d49b42" />
-                  <stop offset="70%" stop-color="#87551b" />
-                  <stop offset="100%" stop-color="#e5b864" />
-                </linearGradient>
-                <radialGradient id="watchFace" cx="45%" cy="38%" r="62%">
-                  <stop offset="0%" stop-color="#fffbf2" />
-                  <stop offset="75%" stop-color="#f2dfb8" />
-                  <stop offset="100%" stop-color="#d5b179" />
-                </radialGradient>
-              </defs>
-              <circle cx="70" cy="70" r="65" fill="url(#watchBrass)" stroke="#4c2d0e" stroke-width="2" />
-              <circle cx="70" cy="70" r="57" fill="url(#watchFace)" stroke="#7a4c20" stroke-width="1.3" />
-              <circle cx="70" cy="70" r="50" stroke="rgba(94,57,30,0.3)" stroke-width="1" stroke-dasharray="1.5 5" />
-              <text x="70" y="31" text-anchor="middle" fill="#4a2a12" font-family="Cormorant Garamond, Georgia, serif" font-size="11" font-weight="700">XII</text>
-              <text x="70" y="116" text-anchor="middle" fill="#4a2a12" font-family="Cormorant Garamond, Georgia, serif" font-size="11" font-weight="700">VI</text>
-              <text x="112" y="74" text-anchor="middle" fill="#4a2a12" font-family="Cormorant Garamond, Georgia, serif" font-size="11" font-weight="700">III</text>
-              <text x="28" y="74" text-anchor="middle" fill="#4a2a12" font-family="Cormorant Garamond, Georgia, serif" font-size="11" font-weight="700">IX</text>
-              <!-- Hour & Minute Hands -->
-              <line x1="70" y1="70" x2="70" y2="44" stroke="#3b2210" stroke-width="3.2" stroke-linecap="round" class="watch-hand-hour" />
-              <line x1="70" y1="70" x2="94" y2="56" stroke="#5a3519" stroke-width="2.2" stroke-linecap="round" class="watch-hand-min" />
-              <!-- Ticking Crimson Second Hand -->
-              <g class="watch-hand-sec">
-                <line x1="70" y1="80" x2="70" y2="28" stroke="#b72a2c" stroke-width="1.6" stroke-linecap="round" />
-                <circle cx="70" cy="28" r="2.2" fill="#b72a2c" />
-              </g>
-              <circle cx="70" cy="70" r="5.2" fill="url(#watchBrass)" stroke="#4c2d0e" stroke-width="1.3" />
-            </svg>
-          </div>
-          <div class="time-pill">⏱️ ${r.suggestedTime}</div>
-          <h2 class="intermission-title">فعلاً لذت ببر ✨</h2>
-          <p class="intermission-copy">تیک‌تاک... مأموریتِ بعدی به‌زودی خودش باز میشه</p>
-          <div class="tick-pill" aria-live="off">
-            <span class="tick-dot"></span>
-            <span>در انتظارِ نشانه‌ی بعدی...</span>
-          </div>
-        </article>
-      `;
+      els.stage.innerHTML = renderWaitClockStage(
+        "فعلاً لذت ببر ✨",
+        "تیک‌تاک... مأموریتِ بعدی به‌زودی خودش باز میشه",
+        "در انتظارِ نشانه‌ی بعدی...",
+        `<div class="time-pill">⏱️ ${r.suggestedTime}</div>`
+      );
       return;
     }
 
