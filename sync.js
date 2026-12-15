@@ -88,27 +88,36 @@ window.DorsaSync = (function () {
           st.finaleUnlocked = true;
         } else if (m.type === "lock_finale") {
           st.finaleUnlocked = false;
-        } else if (m.type === "jump_to" && stop) {
-          st.currentChapter = ch;
+        } else if (m.type === "jump_to") {
           st.pendingArrivalChapter = null;
           st.pendingNextClue = null;
           st.playerReadyToStart = false;
           st.lastJumpId = envId || String(m.ts || Date.now());
-          if (m.phase === "revealed") {
-            if (!st.completedChapters.includes(ch)) st.completedChapters.push(ch);
-            st.completedChapters.sort((a, b) => a - b);
-            st.phase = "revealed";
-            st.unlockedClueIndex = stop.clues.length - 1;
-            fillStopCipherSlots(stop, stop.clues.length - 1);
-          } else {
-            const cIdx = Math.max(0, Math.min(Number(m.clueIndex || 0), stop.clues.length - 1));
-            st.completedChapters = st.completedChapters.filter((id) => id < ch);
-            st.phase = "clues";
-            st.unlockedClueIndex = cIdx;
-            st.cipherSlots[ch] = {};
-            if (cIdx > 0) fillStopCipherSlots(stop, cIdx - 1);
+          if (ch === 0 || m.phase === "waiting_start") {
+            st.currentChapter = 0;
+            st.phase = "waiting_start";
+            st.unlockedClueIndex = 0;
+            st.completedChapters = [];
+            st.cipherSlots = {};
+            st.finaleUnlocked = false;
+          } else if (stop) {
+            st.currentChapter = ch;
+            if (m.phase === "revealed" || m.phase === "finale") {
+              st.completedChapters = STOPS.filter((s) => s.id <= ch).map((s) => s.id);
+              st.phase = "revealed";
+              st.unlockedClueIndex = stop.clues.length - 1;
+              fillStopCipherSlots(stop, stop.clues.length - 1);
+              st.finaleUnlocked = m.phase === "finale";
+            } else {
+              const cIdx = Math.max(0, Math.min(Number(m.clueIndex || 0), stop.clues.length - 1));
+              st.completedChapters = STOPS.filter((s) => s.id < ch).map((s) => s.id);
+              st.phase = "clues";
+              st.unlockedClueIndex = cIdx;
+              st.cipherSlots[ch] = {};
+              if (cIdx > 0) fillStopCipherSlots(stop, cIdx - 1);
+              st.finaleUnlocked = false;
+            }
           }
-          if (ch < STOPS.length) st.finaleUnlocked = false;
         } else if (m.type === "lock_chapter" && stop) {
           st.completedChapters = st.completedChapters.filter((id) => id < ch);
           delete st.cipherSlots[ch];
