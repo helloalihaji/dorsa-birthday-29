@@ -3,96 +3,278 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>کارت دعوت QR تولد ۲۹ سالگی درسا 🎄</title>
+  <title>کارتِ مأموریتِ مخفی · درسا 🗺️</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,700;1,700&family=Vazirmatn:wght@500;700;800;900&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 1.25rem;
-      padding: 1.5rem;
-      background: #0b1914;
+      gap: 1rem;
+      padding: 1.5rem 1rem;
       font-family: 'Vazirmatn', sans-serif;
-      color: #fbf6eb;
-    }
-    .card {
-      width: 100%;
-      max-width: 390px;
-      padding: 2rem 1.6rem;
-      border-radius: 26px;
-      border: 2px solid #e5c178;
       background:
-        radial-gradient(circle at 18% 12%, rgba(184, 51, 73, 0.25), transparent 50%),
-        linear-gradient(165deg, #10261e 0%, #0b1914 100%);
-      text-align: center;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+        radial-gradient(circle at 18% 12%, rgba(255, 224, 130, 0.2), transparent 42%),
+        radial-gradient(circle at 84% 88%, rgba(183, 42, 44, 0.16), transparent 44%),
+        linear-gradient(165deg, #274056 0%, #375773 52%, #22384c 100%);
+      color: #2b170a;
     }
-    .tag {
-      display: inline-block;
-      font-size: 0.78rem;
-      color: #f6dfaa;
-      border: 1px solid rgba(229, 193, 120, 0.45);
-      border-radius: 999px;
-      padding: 0.3rem 0.9rem;
-      margin-bottom: 0.9rem;
-    }
-    h1 { margin: 0 0 0.5rem; font-size: 1.65rem; font-weight: 800; }
-    p { margin: 0 0 1.25rem; font-size: 0.92rem; line-height: 1.75; color: #d5cdbc; }
-    .qr-box {
-      display: inline-block;
+
+    /* Outer Vintage Watercolor Map Folio Card */
+    .folio {
+      position: relative;
+      width: 100%;
+      max-width: 410px;
       padding: 14px;
-      border-radius: 18px;
-      background: #ffffff;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
-      margin-bottom: 1rem;
+      border-radius: 26px;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(255, 240, 195, 0.25), transparent 48%),
+        linear-gradient(155deg, #325069 0%, #446885 50%, #2b455c 100%);
+      border: 2px solid rgba(250, 227, 174, 0.45);
+      box-shadow: 0 30px 75px rgba(8, 16, 26, 0.6);
     }
-    .qr-box img { display: block; width: 200px; height: 200px; }
+
+    .card {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      padding: 2rem 1.5rem 1.85rem;
+      border-radius: 18px;
+      text-align: center;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 250, 236, 0.72), transparent 55%),
+        linear-gradient(168deg, #faf0d7 0%, #edd5a7 55%, #debc82 100%);
+      border: 2px solid #5e381c;
+      box-shadow:
+        inset 0 0 38px rgba(114, 68, 24, 0.34),
+        inset 0 0 0 6px rgba(94, 56, 28, 0.14);
+    }
+
+    /* Decorative Crimson Dashed Trail inside card */
+    .trail-line {
+      position: absolute;
+      inset: 14px;
+      border-radius: 12px;
+      border: 1.5px dashed rgba(176, 36, 39, 0.48);
+      pointer-events: none;
+    }
+
+    /* Curled Parchment Ribbon Scroll Header */
+    .ribbon {
+      position: relative;
+      z-index: 2;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0.42rem 1.35rem 0.36rem;
+      margin-bottom: 0.9rem;
+      border-radius: 7px 16px 7px 16px;
+      background: linear-gradient(168deg, #fff8e6 0%, #edd3a4 70%, #ddb97f 100%);
+      border: 1.6px solid #5d381c;
+      box-shadow: 0 6px 14px rgba(48, 26, 10, 0.22);
+      transform: rotate(-1.5deg);
+    }
+    .ribbon-en {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #2f1a0c;
+      line-height: 1.15;
+    }
+    .ribbon-heart { font-size: 0.8rem; color: #b72a2c; line-height: 1; margin-top: 2px; }
+
+    .kicker {
+      position: relative;
+      z-index: 2;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      color: #7c4519;
+      margin-bottom: 0.35rem;
+    }
+
+    h1 {
+      position: relative;
+      z-index: 2;
+      margin: 0 0 0.55rem;
+      font-size: 1.58rem;
+      font-weight: 900;
+      color: #2a1508;
+      line-height: 1.35;
+    }
+
+    p {
+      position: relative;
+      z-index: 2;
+      margin: 0 auto 1.25rem;
+      max-width: 310px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      line-height: 1.85;
+      color: #4b2e18;
+    }
+    p strong { color: #9c1f22; }
+
+    /* High-Contrast Framed QR Code with Embossed Wax Center Seal */
+    .qr-frame {
+      position: relative;
+      z-index: 2;
+      width: 248px;
+      height: 248px;
+      margin: 0 auto 1.15rem;
+      padding: 12px;
+      border-radius: 20px;
+      background: #fffdf7;
+      border: 2.2px solid #5e381c;
+      box-shadow:
+        0 0 0 5px rgba(250, 236, 206, 0.85),
+        0 0 0 7px rgba(176, 36, 39, 0.58),
+        0 14px 30px rgba(42, 22, 8, 0.28);
+      display: grid;
+      place-items: center;
+    }
+    .qr-img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 8px;
+    }
+    .qr-center-seal {
+      position: absolute;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 32% 28%, #dd3d40, #981a1e 72%, #680f12 100%);
+      border: 2.5px solid #fffdf7;
+      box-shadow: 0 3px 10px rgba(72, 12, 14, 0.45);
+      font-size: 0.95rem;
+      color: #ffe8ad;
+      pointer-events: none;
+    }
+
+    .scan-hint {
+      position: relative;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.34rem 0.95rem;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #c63235, #921b1f);
+      color: #fff9ec;
+      font-size: 0.78rem;
+      font-weight: 800;
+      margin-bottom: 0.75rem;
+      box-shadow: 0 6px 14px rgba(146, 27, 31, 0.28);
+    }
+
+    .footer-row {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 0.55rem;
+      border-top: 1px dashed rgba(94, 56, 28, 0.32);
+    }
     .url {
       direction: ltr;
-      font-size: 0.78rem;
-      color: #e5c178;
-      word-break: break-all;
-    }
-    .print-btn {
-      padding: 0.75rem 1.6rem;
-      border-radius: 12px;
-      border: none;
-      background: linear-gradient(135deg, #f3d592, #c8963e);
-      color: #161108;
-      font-family: inherit;
+      font-family: 'Cormorant Garamond', Georgia, serif;
       font-size: 0.92rem;
+      font-weight: 700;
+      color: #6b3f1c;
+    }
+    .mini-compass { width: 42px; height: 42px; flex-shrink: 0; }
+
+    /* Action Buttons (hidden on print) */
+    .actions {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .act-btn {
+      border: 1.5px solid #631215;
+      border-radius: 14px;
+      padding: 0.75rem 1.35rem;
+      background: linear-gradient(135deg, #cc3538, #941b20);
+      color: #fff9ed;
+      font-family: inherit;
+      font-size: 0.9rem;
       font-weight: 800;
       cursor: pointer;
+      box-shadow: 0 10px 24px rgba(10, 18, 28, 0.35);
     }
+    .act-btn.sec {
+      background: linear-gradient(160deg, #faf0d7, #e7c994);
+      color: #2e180a;
+      border-color: #6e4321;
+    }
+
     @media print {
-      body { background: #ffffff; }
-      .print-btn { display: none; }
-      .card { box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { background: #ffffff; padding: 0; }
+      .actions { display: none !important; }
+      .folio { box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .card, .qr-frame, .ribbon, .scan-hint { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     }
   </style>
 </head>
 <body>
-  <div class="card">
-    <div class="tag">🗺️ مأموریتِ مخفی · ایروان ✨</div>
-    <h1>درسا، نقشه‌ی امروزت آماده‌ست!</h1>
-    <p>
-      دوربین آیفونت رو روی این کد بگیر... ۴ رازِ مهروموم‌شده توی شهر قایم شده که فقط خودت می‌تونی کشفشون کنی! 🕯️🔐✨
-    </p>
-    <div class="qr-box">
-      <img
-        src="https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=10&color=0b1914&bgcolor=ffffff&data=https%3A%2F%2Fhelloalihaji.github.io%2Fdorsa-birthday-29%2F"
-        alt="QR Code نقشه تولد درسا"
-      />
+  <div class="folio">
+    <div class="card">
+      <div class="trail-line" aria-hidden="true"></div>
+
+      <div class="ribbon">
+        <span class="ribbon-en">Yerevan Secret Map</span>
+        <span class="ribbon-heart">♥</span>
+      </div>
+
+      <div class="kicker">SECRET MISSION · YEREVAN</div>
+      <h1>درسا، نقشه‌ی امروزت آماده‌ست!</h1>
+      <p>
+        دوربین آیفونت رو روی این کد بگیر... <strong>چهار پاکتِ مهروموم‌شده</strong>
+        و یک رمزِ مخفی وسطِ نورهای ایروان قایم شده که فقط خودت می‌تونی کشفشون کنی ✨
+      </p>
+
+      <div class="qr-frame">
+        <img class="qr-img" src="./dorsa-qr.svg" alt="QR Code نقشه‌ی مخفی درسا" />
+        <div class="qr-center-seal" aria-hidden="true">♥</div>
+      </div>
+
+      <div class="scan-hint">📸 اسکن کن تا نقشه‌ی گنج باز بشه</div>
+
+      <div class="footer-row">
+        <svg class="mini-compass" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+          <circle cx="50" cy="50" r="44" stroke="#5e381c" stroke-width="2" />
+          <polygon points="50,10 57,44 50,50" fill="#5e381c" />
+          <polygon points="50,10 43,44 50,50" fill="#faf0d7" stroke="#5e381c" stroke-width="1" />
+          <polygon points="50,90 43,56 50,50" fill="#5e381c" />
+          <polygon points="50,90 57,56 50,50" fill="#faf0d7" stroke="#5e381c" stroke-width="1" />
+          <polygon points="90,50 56,57 50,50" fill="#5e381c" />
+          <polygon points="90,50 56,43 50,50" fill="#faf0d7" stroke="#5e381c" stroke-width="1" />
+          <polygon points="10,50 44,43 50,50" fill="#5e381c" />
+          <polygon points="10,50 44,57 50,50" fill="#faf0d7" stroke="#5e381c" stroke-width="1" />
+          <circle cx="50" cy="50" r="4.5" fill="#b72a2c" />
+        </svg>
+        <div class="url">helloalihaji.github.io/dorsa-birthday-29</div>
+      </div>
     </div>
-    <div class="url">helloalihaji.github.io/dorsa-birthday-29</div>
   </div>
-  <button class="print-btn" onclick="window.print()">🖨️ چاپ یا ذخیره PDF کارت تولد</button>
+
+  <div class="actions">
+    <button class="act-btn" onclick="window.print()">🖨️ چاپ یا ذخیره PDF کارت</button>
+    <a class="act-btn sec" href="./dorsa-qr.svg" download="dorsa-secret-map-qr.svg" style="text-decoration:none;">⬇️ دانلود فایل وکتور QR</a>
+  </div>
 </body>
 </html>
