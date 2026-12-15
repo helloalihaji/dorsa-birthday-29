@@ -1710,6 +1710,216 @@ body {
 }
 .story-reveal-text strong { color: var(--gold-bright); }
 
+/* ================================================================
+   V5 ANCIENT TREASURE MAP & WEBGL CANDLELIT PARCHMENT THEME
+   ================================================================ */
+:root {
+  --bg-deep: #120b06;
+  --bg-surface: #1d130b;
+  --bg-card: rgba(31, 20, 11, 0.86);
+  --ivory: #fbf1dc;
+  --ivory-muted: #d4c19d;
+  --gold: #dca957;
+  --gold-bright: #fae3ae;
+  --berry: #a42334;
+  --border-gold: rgba(224, 178, 102, 0.36);
+}
+
+html, body { background: #120b06; }
+
+#webgl-bg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  display: block;
+}
+
+/* Subtle Antique Cartography Double-Line Map Border */
+.map-frame-overlay {
+  position: fixed;
+  inset: calc(8px + env(safe-area-inset-top, 0px)) 8px calc(8px + env(safe-area-inset-bottom, 0px)) 8px;
+  z-index: 5;
+  pointer-events: none;
+  border: 1px solid rgba(224, 178, 102, 0.22);
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 4px rgba(18, 11, 6, 0.35), inset 0 0 0 5px rgba(224, 178, 102, 0.14);
+}
+
+/* Let WebGL map shader handle ambient heat smoothly without covering it */
+body::before { opacity: 0 !important; }
+#snow-canvas { opacity: 0.42; }
+
+/* Antique Brass HUD & Pills */
+.mini-pill, .mini-icon-btn {
+  background: rgba(29, 19, 11, 0.72);
+  border-color: rgba(224, 178, 102, 0.36);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.14), 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+.mini-dot.current { background: var(--gold-bright); box-shadow: 0 0 10px rgba(250, 227, 174, 0.6); }
+
+/* Ancient Sealed Charter Intro & Prologue Parchment */
+.intro-crest-ring {
+  border-color: rgba(235, 193, 118, 0.48);
+  background: radial-gradient(circle, rgba(220, 169, 87, 0.16), rgba(20, 12, 6, 0.55) 72%);
+  box-shadow: inset 0 0 18px rgba(220, 169, 87, 0.18), 0 14px 40px rgba(0, 0, 0, 0.6);
+}
+.intro-wax {
+  background: radial-gradient(circle at 32% 28%, #c93246, #7a1220 70%, #4d0912 100%);
+  box-shadow: inset 0 2px 5px rgba(255, 200, 205, 0.35), 0 12px 32px rgba(122, 18, 32, 0.65), 0 0 0 8px rgba(220, 169, 87, 0.14);
+}
+.prologue-kicker {
+  background: rgba(38, 24, 12, 0.8);
+  border-color: rgba(224, 178, 102, 0.44);
+}
+.prologue-story, .story-reveal-box {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(242, 205, 132, 0.12), transparent 65%),
+    linear-gradient(165deg, rgba(44, 29, 16, 0.9), rgba(24, 15, 8, 0.94));
+  border: 1.2px solid rgba(224, 178, 102, 0.42);
+  box-shadow:
+    inset 0 0 28px rgba(10, 5, 2, 0.65),
+    inset 0 1px 0 rgba(255, 240, 200, 0.18),
+    0 18px 44px rgba(0, 0, 0, 0.6);
+}
+
+/* Maritime Burnished Brass Astrolabe Compass */
+.compass-big {
+  border: 2px solid rgba(235, 193, 118, 0.72);
+  background:
+    radial-gradient(circle at 34% 26%, rgba(250, 224, 166, 0.24), rgba(34, 21, 11, 0.92) 66%, rgba(16, 9, 4, 0.98) 100%);
+  box-shadow:
+    inset 0 0 22px rgba(0, 0, 0, 0.7),
+    inset 0 1px 0 rgba(255, 244, 212, 0.32),
+    0 18px 46px rgba(0, 0, 0, 0.65),
+    0 0 36px rgba(220, 169, 87, 0.2);
+}
+.compass-big::after { border-color: rgba(235, 193, 118, 0.34); }
+.compass-bezel-svg { opacity: 0.88; }
+
+/* Hammered Brass & Aged Leather Cryptex Vault */
+.cryptex-wrap, .cipher-dock {
+  background: linear-gradient(165deg, rgba(41, 27, 14, 0.88), rgba(20, 13, 7, 0.94));
+  border-color: rgba(224, 178, 102, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.16), 0 16px 36px rgba(0, 0, 0, 0.55);
+}
+.cryptex-slot {
+  background: linear-gradient(180deg, rgba(14, 8, 4, 0.96), rgba(29, 19, 10, 0.94));
+  border-color: rgba(224, 178, 102, 0.24);
+}
+.cipher-input, .yandex-copy-box, .code-input {
+  background: rgba(15, 9, 5, 0.9);
+  border-color: rgba(224, 178, 102, 0.46);
+}
+.btn-gold {
+  background: linear-gradient(135deg, #f9e3ad 0%, #d8a24a 52%, #b07a28 100%);
+  color: #1c1106;
+  box-shadow: inset 0 1px 0 rgba(255, 250, 230, 0.72), 0 12px 30px rgba(176, 122, 40, 0.38);
+}
+.btn-ghost {
+  background: rgba(34, 22, 12, 0.7);
+  border-color: rgba(224, 178, 102, 0.38);
+}
+.radar-pulse, .taxi-emblem, .intermission-glow {
+  background: radial-gradient(circle at 35% 30%, rgba(250, 227, 174, 0.24), rgba(38, 24, 12, 0.92));
+  border-color: rgba(235, 193, 118, 0.65);
+}
+
+/* Antique Parchment Modals & Decryption Cinema */
+.modal-backdrop { background: rgba(10, 6, 3, 0.84); }
+.modal-card {
+  background: linear-gradient(165deg, #2a1c10 0%, #170f08 100%);
+  border: 1.5px solid rgba(224, 178, 102, 0.45);
+}
+.decrypt-overlay {
+  background: radial-gradient(circle at 50% 42%, rgba(56, 36, 18, 0.96), rgba(10, 6, 3, 0.98));
+}
+.decrypt-card {
+  background: linear-gradient(165deg, rgba(44, 29, 15, 0.96), rgba(20, 12, 6, 0.98));
+  border-color: rgba(250, 227, 174, 0.58);
+}
+.decoded-keycard {
+  background:
+    radial-gradient(circle at 20% 0%, rgba(250, 227, 174, 0.22), transparent 58%),
+    linear-gradient(155deg, rgba(48, 32, 16, 0.95), rgba(23, 14, 7, 0.98));
+}
+
+/* ================================================================
+   FINALE LOVE LETTER: GENUINE AGED PARCHMENT SCROLL + WEBGL CANDLE
+   ================================================================ */
+.finale-parchment-card {
+  background:
+    radial-gradient(ellipse 90% 45% at 50% 100%, rgba(255, 170, 68, 0.28), transparent 65%),
+    radial-gradient(circle at 50% 0%, rgba(255, 248, 226, 0.55), transparent 55%),
+    linear-gradient(168deg, #f3e2be 0%, #e7cfa0 48%, #d6b67f 100%);
+  border: 2px solid #9c6e32;
+  box-shadow:
+    inset 0 0 42px rgba(92, 54, 18, 0.44),
+    inset 0 0 0 6px rgba(156, 110, 50, 0.22),
+    0 28px 80px rgba(0, 0, 0, 0.8),
+    0 0 55px rgba(255, 168, 66, 0.24);
+  color: #2c1a0b;
+}
+.finale-parchment-card .modal-close {
+  border-color: rgba(92, 54, 18, 0.35);
+  background: rgba(92, 54, 18, 0.12);
+  color: #3a210d;
+}
+.finale-parchment-card .modal-eyebrow {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  letter-spacing: 0.16em;
+  color: #7c471b;
+}
+.finale-parchment-card .modal-title {
+  color: #2b1608;
+  text-shadow: 0 1px 0 rgba(255, 248, 230, 0.6);
+}
+.finale-parchment-card .finale-wax {
+  box-shadow: 0 6px 16px rgba(122, 18, 32, 0.45), 0 0 0 5px rgba(156, 110, 50, 0.2);
+}
+.finale-parchment-card .finale-letter {
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0.5rem 0 0;
+  color: #2e1b0d;
+}
+.parchment-letter-body {
+  text-align: right;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  border: 1px solid rgba(118, 72, 26, 0.28);
+  background: rgba(255, 248, 230, 0.34);
+  font-size: 0.94rem;
+  font-weight: 500;
+  line-height: 1.95;
+  color: #2a170a;
+  margin-bottom: 0.9rem;
+}
+.parchment-letter-body p { margin: 0 0 0.7rem; }
+.parchment-letter-body p:last-child { margin-bottom: 0; }
+
+.webgl-candle-stage {
+  position: relative;
+  width: 100%;
+  height: 225px;
+  border-radius: 18px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 48%, #2a1708 0%, #140a04 62%, #0a0502 100%);
+  border: 1.5px solid rgba(138, 88, 34, 0.58);
+  box-shadow: inset 0 0 32px rgba(0, 0, 0, 0.8), 0 10px 26px rgba(60, 32, 8, 0.35);
+}
+.candle-webgl-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .radar-pulse, .riddle-opt.wrong, .candle-flame, .intermission-glow, .cryptex-slot.target, .cryptex-slot.filled { animation: none !important; }
   .seal-half, .seal-emblem { transition-duration: 140ms !important; }

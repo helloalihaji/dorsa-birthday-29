@@ -241,11 +241,16 @@
   function renderCompassBezelSvg() {
     return `
       <svg class="compass-bezel-svg" viewBox="0 0 100 100" fill="none" aria-hidden="true">
-        <circle cx="50" cy="50" r="46" stroke="rgba(247,225,173,0.3)" stroke-width="1" stroke-dasharray="2 5" />
-        <line x1="50" y1="2" x2="50" y2="9" stroke="#f7e1ad" stroke-width="1.6" />
-        <line x1="50" y1="91" x2="50" y2="98" stroke="rgba(247,225,173,0.45)" stroke-width="1.2" />
-        <line x1="2" y1="50" x2="9" y2="50" stroke="rgba(247,225,173,0.45)" stroke-width="1.2" />
-        <line x1="91" y1="50" x2="98" y2="50" stroke="rgba(247,225,173,0.45)" stroke-width="1.2" />
+        <circle cx="50" cy="50" r="46" stroke="rgba(235,193,118,0.52)" stroke-width="1" stroke-dasharray="1.5 3.5" />
+        <circle cx="50" cy="50" r="39" stroke="rgba(235,193,118,0.28)" stroke-width="0.7" />
+        <polygon points="50,4 53,22 50,18 47,22" fill="#f5d896" opacity="0.9" />
+        <polygon points="50,96 53,78 50,82 47,78" fill="rgba(235,193,118,0.55)" />
+        <polygon points="4,50 22,53 18,50 22,47" fill="rgba(235,193,118,0.55)" />
+        <polygon points="96,50 78,53 82,50 78,47" fill="rgba(235,193,118,0.55)" />
+        <line x1="17" y1="17" x2="25" y2="25" stroke="rgba(235,193,118,0.35)" stroke-width="0.9" />
+        <line x1="83" y1="17" x2="75" y2="25" stroke="rgba(235,193,118,0.35)" stroke-width="0.9" />
+        <line x1="17" y1="83" x2="25" y2="75" stroke="rgba(235,193,118,0.35)" stroke-width="0.9" />
+        <line x1="83" y1="83" x2="75" y2="75" stroke="rgba(235,193,118,0.35)" stroke-width="0.9" />
       </svg>
     `;
   }
@@ -914,9 +919,10 @@
     if (!derived.finaleUnlocked) return;
     const paras = (REWARDS.finaleLetter || []).map((p) => `<p>${p}</p>`).join("");
     els.finaleLetter.innerHTML = `
-      ${paras}
-      <div class="candle-stage">
-        <div class="candle-wrap">
+      <div class="parchment-letter-body">${paras}</div>
+      <div class="webgl-candle-stage">
+        <canvas id="candle-webgl" class="candle-webgl-canvas" aria-label="شمع روشن ۲۹ سالگی"></canvas>
+        <div id="candle-css-fallback" class="candle-wrap hidden">
           <div class="candle-flame"></div>
           <div class="candle-wick"></div>
           <div class="candle-body"></div>
@@ -924,6 +930,14 @@
       </div>
     `;
     els.finaleModal.classList.remove("hidden");
+    requestAnimationFrame(() => {
+      const c = document.getElementById("candle-webgl");
+      const ok = window.DorsaWebGL && window.DorsaWebGL.mountCandleShader(c);
+      if (!ok) {
+        c?.classList.add("hidden");
+        document.getElementById("candle-css-fallback")?.classList.remove("hidden");
+      }
+    });
     launchConfetti();
   }
 
@@ -1071,12 +1085,16 @@
   els.closeScratchBtn.addEventListener("click", () => els.scratchModal.classList.add("hidden"));
   els.scratchDoneBtn.addEventListener("click", () => els.scratchModal.classList.add("hidden"));
   els.closeVaultBtn.addEventListener("click", () => els.vaultModal.classList.add("hidden"));
-  els.closeFinaleBtn.addEventListener("click", () => els.finaleModal.classList.add("hidden"));
+  els.closeFinaleBtn.addEventListener("click", () => {
+    window.DorsaWebGL?.unmountCandleShader();
+    els.finaleModal.classList.add("hidden");
+  });
   els.decryptContinueBtn?.addEventListener("click", () => els.decryptOverlay.classList.add("hidden"));
 
   els.soundBtn.textContent = ui.soundMuted ? "🔇" : "🔊";
   els.soundBtn.classList.toggle("active", !ui.soundMuted);
   syncTopCompassBtn();
+  window.DorsaWebGL?.initMapShader(document.getElementById("webgl-bg"));
   startSnow();
   engine.start();
 })();
