@@ -1,11 +1,11 @@
 {
-  "name": "تولد ۲۹ سالگی درسا · ایروان",
-  "short_name": "تولد درسا ✨",
-  "description": "ماجراجویی کریسمسی و گنج‌یابی تولد ۲۹ سالگی درسا در ایروان",
+  "name": "نقشه‌ی مخفی · ایروان",
+  "short_name": "نقشه‌ی مخفی 🗺️",
+  "description": "مأموریت مخفی و نقشه‌ی گنج در ایروان",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#08130f",
-  "theme_color": "#08130f",
+  "background_color": "#314e68",
+  "theme_color": "#314e68",
   "lang": "fa",
   "dir": "rtl",
   "icons": [
