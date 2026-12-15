@@ -494,17 +494,13 @@
       let centerBodyHtml = "";
       if (isTaxiClue) {
         delete document.body.dataset.heat;
-        const yGoUrl = clue.yandexCoords
-          ? `https://3.redirect.app.yandex.net/route?end-lat=${clue.yandexCoords[0]}&end-lon=${clue.yandexCoords[1]}&appmetrica_tracking_id=1178268795219780156`
-          : `https://yandex.com/maps/?text=${encodeURIComponent(clue.yandexQuery)}`;
         centerBodyHtml = `
-          <div class="taxi-emblem">🚕</div>
+          <div class="taxi-emblem">🧭</div>
           <p class="big-clue-text" style="margin-bottom:1.1rem;">${rich(clue.text)}</p>
-          <div class="yandex-copy-box">
+          <div class="yandex-copy-box" style="margin-bottom:1.4rem;">
             <span id="yandex-query-text" class="yandex-code">${clue.yandexQuery}</span>
             <button id="copy-yandex-btn" class="copy-chip" type="button">📋 کپی</button>
           </div>
-          <a class="btn-ghost yandex-link-btn" href="${yGoUrl}" target="_blank" rel="noopener">🚕 باز کردن مستقیم در Yandex Go</a>
         `;
       } else {
         document.body.dataset.heat = cInfo.cls;
