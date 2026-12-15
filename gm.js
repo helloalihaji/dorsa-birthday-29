@@ -34,10 +34,10 @@
     targetEl.className = isErr ? "toast err" : "toast";
   }
 
-  async function sendCmd(payload, fallbackCode, toastEl) {
+  async function sendCmd(payload, toastEl) {
     const res = await engine.send(Object.assign({ sender: "gm" }, payload));
     if (!res.ok) {
-      showToast(toastEl || els.toastStages, `⚠️ خطا در ارسال! کد آفلاین: ${fallbackCode || "—"}`, true);
+      showToast(toastEl || els.toastStages, "⚠️ خطا در ارسال! دوباره بزن.", true);
       return false;
     }
     return true;
@@ -110,8 +110,8 @@
       primaryBtn = `<button class="btn btn-gold" data-act="clue" data-ch="${stop.id}" data-clue="${openIdx + 1}" type="button">🔓 باز کردن دستیِ ${nextStep.label} ←</button>`;
       secondaryBtn = `<button class="btn btn-approve btn-sm" data-act="approve" data-ch="${stop.id}" type="button">✅ تایید مستقیم فصل</button>`;
     } else if ((isClues || isWaitingArr) && !done) {
-      const approveLabel = stop.hasScratchCard
-        ? `✅ تایید رسیدن + باز کردن خودکار کارت طلایی! 🎁`
+      const approveLabel = stop.isTreasure
+        ? `✅ تایید رسیدن و جشنِ کشفِ گنج K-Beauty! 🎉`
         : `✅ تایید رسیدن و باز کردن راز فصل ${toFa(stop.id)}!`;
       primaryBtn = `<button class="btn btn-approve" data-act="approve" data-ch="${stop.id}" type="button">${approveLabel}</button>`;
     } else if (done) {
@@ -125,10 +125,6 @@
       }
     }
 
-    const extraCode =
-      stop.hasScratchCard ? ` · کارت: ${SPECIAL.scratch}` :
-      stop.isFinale ? ` · نامه: ${SPECIAL.finale}` : "";
-
     els.focus.innerHTML = `
       <div class="stage-card ${isWaitingArr || isReadyStart || isWantingClue ? "alert" : ""}">
         <div class="st-top">
@@ -140,10 +136,7 @@
         ${gmCryptexHtml}
         <div class="substeps">${substepsHtml}</div>
         ${primaryBtn}
-        <div class="meta-bar">
-          <span class="code-badge">شروع: ${stop.startCode} · رسیدن: ${stop.arriveCode}${extraCode}</span>
-          ${secondaryBtn}
-        </div>
+        ${secondaryBtn ? `<div class="meta-bar" style="justify-content:center;">${secondaryBtn}</div>` : ""}
       </div>
     `;
 
@@ -153,26 +146,21 @@
   }
 
   async function handleAction(act, ch, clueIdx) {
-    const stop = STOPS.find((s) => s.id === ch);
     if (act === "start") {
-      if (await sendCmd({ type: "start_chapter", chapter: ch, clueMode: "step", force: true }, stop?.startCode)) {
+      if (await sendCmd({ type: "start_chapter", chapter: ch, clueMode: "step", force: true })) {
         selectedId = ch;
         showToast(els.toastStages, `🚀 فصل ${toFa(ch)} (قدم ۱) روی گوشی درسا باز شد!`);
       }
     } else if (act === "clue") {
-      if (await sendCmd({ type: "unlock_clue", chapter: ch, clueIndex: clueIdx }, stop?.arriveCode)) {
+      if (await sendCmd({ type: "unlock_clue", chapter: ch, clueIndex: clueIdx })) {
         showToast(els.toastStages, `🔓 قدم ${toFa(clueIdx + 1)} روی گوشی درسا باز شد!`);
       }
     } else if (act === "approve") {
-      if (await sendCmd({ type: "approve_arrival", chapter: ch }, stop?.arriveCode)) {
+      if (await sendCmd({ type: "approve_arrival", chapter: ch })) {
         showToast(els.toastStages, `✅ راز فصل ${toFa(ch)} روی گوشی درسا باز شد!`);
       }
-    } else if (act === "scratch") {
-      if (await sendCmd({ type: "unlock_scratch" }, SPECIAL.scratch)) {
-        showToast(els.toastStages, "🎁 کارت طلایی روی گوشی درسا باز شد!");
-      }
     } else if (act === "finale") {
-      if (await sendCmd({ type: "unlock_finale" }, SPECIAL.finale)) {
+      if (await sendCmd({ type: "unlock_finale" })) {
         showToast(els.toastStages, "❤️ نامه ۲۹ سالگی روی گوشی درسا باز شد!");
       }
     }
@@ -190,7 +178,7 @@
   /* Whisper Tab */
   document.querySelectorAll(".chip").forEach((c) => {
     c.addEventListener("click", async () => {
-      if (await sendCmd({ type: "whisper", text: c.dataset.msg }, "", els.toastWhisper)) {
+      if (await sendCmd({ type: "whisper", text: c.dataset.msg }, els.toastWhisper)) {
         showToast(els.toastWhisper, "💌 نجوا روی گوشی درسا نمایش داده شد!");
       }
     });
@@ -199,7 +187,7 @@
   const sendWhisper = async () => {
     const txt = (els.customWhisper.value || "").trim();
     if (!txt) return;
-    if (await sendCmd({ type: "whisper", text: txt }, "", els.toastWhisper)) {
+    if (await sendCmd({ type: "whisper", text: txt }, els.toastWhisper)) {
       els.customWhisper.value = "";
       showToast(els.toastWhisper, "💌 پیام اختصاصی فرستاده شد!");
     }
@@ -217,7 +205,7 @@
     }
     armReset = false;
     els.resetBtn.textContent = "🔄 ریست کامل بازی روی هر دو گوشی";
-    if (await sendCmd({ type: "reset_game", resetNonce: Date.now() }, "", els.toastSettings)) {
+    if (await sendCmd({ type: "reset_game", resetNonce: Date.now() }, els.toastSettings)) {
       selectedId = 1;
       showToast(els.toastSettings, "🔄 بازی روی هر دو گوشی از نو ریست شد!");
     }

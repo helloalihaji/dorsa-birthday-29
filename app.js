@@ -1,11 +1,10 @@
 (function () {
   "use strict";
 
-  const UI_STORAGE_KEY = "dorsa_mystery_ui_v3";
+  const UI_STORAGE_KEY = "dorsa_mystery_ui_v4";
   const STOPS = window.DORSA_STOPS || [];
   const RANKS = window.DORSA_RANKS || [];
   const REWARDS = window.DORSA_REWARDS || {};
-  const SPECIAL = window.DORSA_SPECIAL_CODES || {};
 
   let serverEvents = [];
   let prevDerived = null;
@@ -13,7 +12,6 @@
   const ui = loadUi();
 
   let snowEnabled = true;
-  let radarActive = true;
   let watchId = null;
   let userCoords = null;
   let deviceHeading = null;
@@ -43,12 +41,6 @@
     whisperIcon: document.getElementById("whisper-icon"),
     whisperFrom: document.getElementById("whisper-from"),
     whisperText: document.getElementById("whisper-text"),
-    scratchModal: document.getElementById("scratch-modal"),
-    scratchUnderlay: document.getElementById("scratch-underlay"),
-    closeScratchBtn: document.getElementById("close-scratch-btn"),
-    scratchCanvas: document.getElementById("scratch-canvas"),
-    scratchStatus: document.getElementById("scratch-status"),
-    scratchDoneBtn: document.getElementById("scratch-done-btn"),
     vaultModal: document.getElementById("vault-modal"),
     closeVaultBtn: document.getElementById("close-vault-btn"),
     vaultGrid: document.getElementById("vault-grid"),
@@ -67,13 +59,9 @@
       resetId: "epoch0",
       introDismissed: false,
       viewedClueIndex: 0,
-      checkedTasks: {},
-      riddlesSolved: [],
-      scratchScratched: false,
+      intermissionForStop: null,
       soundMuted: false,
       seenWhisperIds: [],
-      offlineOverrides: [],
-      codeBoxOpen: false,
     };
   }
 
@@ -344,67 +332,6 @@
     );
   }
 
-  function applyOfflineOverride(msg) {
-    ui.offlineOverrides.push({ resetId: derived.resetId, id: "off_" + Date.now(), time: Math.floor(Date.now() / 1000), msg });
-    saveUi();
-    recompute(false);
-    engine.send({ sender: "player", type: "offline_unlock", action: msg.type, chapter: msg.chapter || 0 });
-  }
-
-  function tryOfflineCode(rawCode) {
-    const code = (rawCode || "").replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).trim();
-    if (!code) return false;
-    if (derived.currentChapter === 0 || derived.phase === "waiting_start") {
-      if (code === STOPS[0].startCode) { applyOfflineOverride({ sender: "gm", type: "start_chapter", chapter: 1, clueMode: "all" }); return true; }
-      return false;
-    }
-    const stop = getStop(derived.currentChapter);
-    if (derived.phase === "clues" || derived.phase === "waiting_arrival") {
-      if (stop && code === stop.arriveCode) { applyOfflineOverride({ sender: "gm", type: "approve_arrival", chapter: stop.id }); return true; }
-      return false;
-    }
-    if (derived.phase === "revealed") {
-      if (stop.hasScratchCard && !derived.scratchUnlocked && code === SPECIAL.scratch) { applyOfflineOverride({ sender: "gm", type: "unlock_scratch" }); return true; }
-      if (stop.isFinale && !derived.finaleUnlocked && code === SPECIAL.finale) { applyOfflineOverride({ sender: "gm", type: "unlock_finale" }); return true; }
-      const next = getStop(stop.id + 1);
-      if (next && code === next.startCode) { applyOfflineOverride({ sender: "gm", type: "start_chapter", chapter: next.id, clueMode: "all" }); return true; }
-    }
-    return false;
-  }
-
-  function renderOfflineCodeBox(label) {
-    return `
-      <div class="code-fallback">
-        <button class="btn-ghost btn-full" id="toggle-code-btn" type="button">
-          ${ui.codeBoxOpen ? "بستن کد آفلاین" : `🔢 ${label}`}
-        </button>
-        ${ui.codeBoxOpen ? `
-          <div class="code-row">
-            <input id="secret-code-input" class="code-input" type="tel" inputmode="numeric" enterkeyhint="done" maxlength="4" placeholder="••••" autocomplete="off" />
-            <button id="submit-code-btn" class="btn-gold" style="width:auto;padding:0.72rem 1.15rem;" type="button">باز کن</button>
-          </div>
-          <div id="code-err" class="code-err"></div>
-        ` : ""}
-      </div>
-    `;
-  }
-
-  function bindOfflineCodeBox() {
-    document.getElementById("toggle-code-btn")?.addEventListener("click", () => {
-      ui.codeBoxOpen = !ui.codeBoxOpen;
-      renderStage();
-    });
-    const run = () => {
-      const inp = document.getElementById("secret-code-input");
-      if (!tryOfflineCode(inp?.value || "")) {
-        const err = document.getElementById("code-err");
-        if (err) err.textContent = "کد درست نیست، دوباره بررسی کن ✨";
-      }
-    };
-    document.getElementById("submit-code-btn")?.addEventListener("click", run);
-    document.getElementById("secret-code-input")?.addEventListener("keydown", (e) => { if (e.key === "Enter") run(); });
-  }
-
   const MYSTERY_WAIT_COPY = {
     1: { icon: "🥐", title: "عطرِ پاریس وسطِ برف...", sub: "مهرِ پاکتِ اول در حال شکستنه ✨" },
     2: { icon: "🔓", title: "رمزِ شهر در حال رمزگشاییه...", sub: "قفلِ مخفی تا لحظاتی دیگه باز میشه ✨" },
@@ -426,25 +353,11 @@
       delete document.body.dataset.heat;
       els.stage.innerHTML = `
         <article class="center-stage">
-          <div class="radar-pulse" id="secret-tap-zone" style="margin-bottom:1.4rem;">🕯️</div>
+          <div class="radar-pulse" style="margin-bottom:1.4rem;">🕯️</div>
           <h2 class="reveal-hero-title" style="margin-bottom:0.55rem;">جادوی امشب داره بیدار میشه...</h2>
           <p class="reveal-hero-story">پاکتِ اول تا لحظاتی دیگه باز میشه ✨</p>
-          ${ui.codeBoxOpen ? `
-            <div style="margin-top:1.2rem;width:100%;max-width:280px;">
-              <div class="code-row">
-                <input id="secret-code-input" class="code-input" type="tel" inputmode="numeric" enterkeyhint="done" maxlength="4" placeholder="••••" autocomplete="off" />
-                <button id="submit-code-btn" class="btn-gold" style="width:auto;padding:0.72rem 1.15rem;" type="button">باز کن</button>
-              </div>
-              <div id="code-err" class="code-err"></div>
-            </div>
-          ` : ""}
         </article>
       `;
-      let taps = 0;
-      document.getElementById("secret-tap-zone")?.addEventListener("click", () => {
-        if (++taps >= 3) { ui.codeBoxOpen = !ui.codeBoxOpen; renderStage(); }
-      });
-      bindOfflineCodeBox();
       return;
     }
 
@@ -746,8 +659,6 @@
       document.getElementById("arrived-btn")?.addEventListener("click", () => {
         if (Date.now() < arrivedCooldownUntil) return;
         arrivedCooldownUntil = Date.now() + 4000;
-        ui.codeBoxOpen = false;
-        saveUi();
         engine.send({ sender: "player", type: "arrived", chapter: stop.id });
         derived.phase = "waiting_arrival";
         renderStage();
@@ -760,29 +671,15 @@
       const m = MYSTERY_WAIT_COPY[stop.id] || { icon: "✨", title: "در حال گشودنِ راز...", sub: "چند لحظه صبر کن ✨" };
       els.stage.innerHTML = `
         <article class="center-stage">
-          <div class="radar-pulse" id="secret-tap-zone" style="margin-bottom:1.5rem;">${m.icon}</div>
+          <div class="radar-pulse" style="margin-bottom:1.5rem;">${m.icon}</div>
           <h2 class="reveal-hero-title" style="margin-bottom:0.55rem;">${m.title}</h2>
           <p class="reveal-hero-story">${m.sub}</p>
-          ${ui.codeBoxOpen ? `
-            <div style="margin-top:1.2rem;width:100%;max-width:280px;">
-              <div class="code-row">
-                <input id="secret-code-input" class="code-input" type="tel" inputmode="numeric" enterkeyhint="done" maxlength="4" placeholder="••••" autocomplete="off" />
-                <button id="submit-code-btn" class="btn-gold" style="width:auto;padding:0.72rem 1.15rem;" type="button">باز کن</button>
-              </div>
-              <div id="code-err" class="code-err"></div>
-            </div>
-          ` : ""}
         </article>
       `;
-      let taps = 0;
-      document.getElementById("secret-tap-zone")?.addEventListener("click", () => {
-        if (++taps >= 3) { ui.codeBoxOpen = !ui.codeBoxOpen; renderStage(); }
-      });
-      bindOfflineCodeBox();
       return;
     }
 
-    /* Phase === "revealed" — Clean Suggested Time + Dedicated Intermission Screen (ZERO footer clutter!) */
+    /* Phase === "revealed" */
     delete document.body.dataset.heat;
     const r = stop.reveal;
     const isLastStop = stop.id === STOPS.length;
@@ -796,33 +693,20 @@
           <p class="intermission-copy">مأموریت بعدی به‌زودی شروع میشه</p>
           <div class="intermission-actions">
             <button class="btn-ghost" id="back-to-details-btn" type="button">→ جزئیات اینجا</button>
-            <button class="intermission-key-btn" id="toggle-code-btn" type="button" title="کد آفلاین">${ui.codeBoxOpen ? "✕" : "🔑"}</button>
-            ${ui.codeBoxOpen ? `
-              <div class="code-row" style="width:100%;">
-                <input id="secret-code-input" class="code-input" type="tel" inputmode="numeric" enterkeyhint="done" maxlength="4" placeholder="••••" autocomplete="off" />
-                <button id="submit-code-btn" class="btn-gold" style="width:auto;padding:0.72rem 1.15rem;" type="button">باز کن</button>
-              </div>
-              <div id="code-err" class="code-err"></div>
-            ` : ""}
           </div>
         </article>
       `;
       document.getElementById("back-to-details-btn")?.addEventListener("click", () => {
         ui.intermissionForStop = null;
-        ui.codeBoxOpen = false;
         saveUi();
         renderStage();
       });
-      bindOfflineCodeBox();
       return;
     }
 
     let specialGateHtml = "";
-    if (stop.hasScratchCard && derived.scratchUnlocked && !ui.scratchScratched) {
-      specialGateHtml = `<button class="btn-berry" id="open-scratch-btn" type="button">✨ خراشیدن کارت طلایی هدیه!</button>`;
-    }
     if (stop.isFinale && derived.finaleUnlocked) {
-      specialGateHtml = `<button class="btn-gold" id="open-finale-btn" type="button">❤️ باز کردن نامه‌ی عاشقانه و شمع ۲۹ سالگی!</button>`;
+      specialGateHtml = `<button class="btn-gold btn-hero" id="open-finale-btn" type="button">🍾 باز کردن بطریِ نامه‌ی ۲۹ سالگی! ❤️</button>`;
     }
 
     const decodedKeycardHtml = stop.isCipherHunt && stop.cipherMeta
@@ -837,9 +721,20 @@
       `
       : "";
 
+    const tb = REWARDS.treasureBanner;
+    const treasureBannerHtml = stop.isTreasure && tb
+      ? `
+        <div class="treasure-celebration-card">
+          <div class="treasure-tag">${tb.tag}</div>
+          <div class="treasure-headline">${tb.headline}</div>
+          <p class="treasure-copy">${tb.copy}</p>
+        </div>
+      `
+      : "";
+
     const bottomBtnHtml = !isLastStop
       ? `<button class="btn-ghost btn-full" id="enter-intermission-btn" type="button">آماده برای مرحله‌ی بعد ✨</button>`
-      : (!derived.finaleUnlocked ? renderOfflineCodeBox("کد آفلاین") : "");
+      : "";
 
     els.stage.innerHTML = `
       <article class="center-stage">
@@ -848,6 +743,7 @@
         <div class="reveal-hero-en">${r.nameEn}</div>
         <div class="time-pill">⏱️ ${r.suggestedTime}</div>
         ${decodedKeycardHtml}
+        ${treasureBannerHtml}
         <p class="reveal-hero-story">${r.story}</p>
         <div class="reveal-wide">
           <div class="stack-btns">
@@ -860,20 +756,17 @@
 
     document.getElementById("enter-intermission-btn")?.addEventListener("click", () => {
       ui.intermissionForStop = stop.id;
-      ui.codeBoxOpen = false;
       saveUi();
       renderStage();
     });
 
-    document.getElementById("open-scratch-btn")?.addEventListener("click", openScratchModal);
     document.getElementById("open-finale-btn")?.addEventListener("click", openFinaleModal);
-    bindOfflineCodeBox();
   }
 
   function openVaultModal() {
     const xp = computeTotalXp(derived);
     const rank = getRank(xp);
-    if (els.vaultRank) els.vaultRank.textContent = `سطح ${toFa(rank.level)} · ${rank.title} · ${toFa(xp)} XP`;
+    if (els.vaultRank) els.vaultRank.textContent = `سطح ${toFa(rank.level)} · ${rank.title}`;
     els.vaultGrid.innerHTML = STOPS.map((s) => {
       const done = derived.completedChapters.includes(s.id);
       return `<div class="vault-item ${done ? "unlocked" : ""}"><div class="vault-emoji">${done ? s.reveal.icon : "🔒"}</div><div class="vault-name">${done ? s.reveal.stampLabel : `پاکتِ ${toFa(s.id)}`}</div></div>`;
@@ -881,79 +774,109 @@
     els.vaultModal.classList.remove("hidden");
   }
 
-  function openScratchModal() {
-    if (!derived.scratchUnlocked) return;
-    const v = REWARDS.scratchVoucher;
-    els.scratchUnderlay.innerHTML = `<div class="voucher-tag">${v.tag}</div><div class="voucher-headline">${v.headline}</div><p class="voucher-copy">${v.copy}</p>`;
-    els.scratchModal.classList.remove("hidden");
-    requestAnimationFrame(() => {
-      const canvas = els.scratchCanvas, rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
-      const ctx = canvas.getContext("2d");
-      ctx.scale(dpr, dpr);
-      if (ui.scratchScratched) {
-        ctx.clearRect(0, 0, rect.width, rect.height);
-        els.scratchStatus.textContent = "کارت طلایی باز شد! 🎉";
-        els.scratchDoneBtn.classList.remove("hidden");
-        return;
-      }
-      const g = ctx.createLinearGradient(0, 0, rect.width, rect.height);
-      g.addColorStop(0, "#f5db9c"); g.addColorStop(0.5, "#d8a84d"); g.addColorStop(1, "#b4812b");
-      ctx.globalCompositeOperation = "source-over"; ctx.fillStyle = g; ctx.fillRect(0, 0, rect.width, rect.height);
-      ctx.fillStyle = "rgba(30,18,5,0.75)"; ctx.font = "700 17px Vazirmatn, sans-serif"; ctx.textAlign = "center";
-      ctx.fillText("✨ با انگشتت اینجا رو بخراش ✨", rect.width / 2, rect.height / 2 + 5);
-      els.scratchStatus.textContent = "با انگشتت فویل طلایی رو بخراش...";
-      els.scratchDoneBtn.classList.add("hidden");
-      let drawing = false, strokes = 0, lastTick = 0;
-      const scratchAt = (cx, cy) => {
-        const r = canvas.getBoundingClientRect();
-        ctx.globalCompositeOperation = "destination-out";
-        ctx.beginPath(); ctx.arc(cx - r.left, cy - r.top, 26, 0, Math.PI * 2); ctx.fill();
-        if (Date.now() - lastTick > 110) { lastTick = Date.now(); SoundFX.scratchTick(); }
-        if (++strokes > 24 && !ui.scratchScratched) {
-          ui.scratchScratched = true; saveUi();
-          ctx.clearRect(0, 0, r.width, r.height);
-          els.scratchStatus.textContent = "🎉 تبریک! کارت خرید آزاد درسا فعال شد!";
-          els.scratchDoneBtn.classList.remove("hidden");
-          SoundFX.waxBreak(); launchConfetti(); renderStage();
-        }
-      };
-      canvas.onpointerdown = (e) => { drawing = true; canvas.setPointerCapture?.(e.pointerId); scratchAt(e.clientX, e.clientY); };
-      canvas.onpointermove = (e) => { if (drawing) scratchAt(e.clientX, e.clientY); };
-      canvas.onpointerup = canvas.onpointercancel = () => { drawing = false; };
-    });
+  function launchBigCelebration() {
+    launchConfetti();
+    setTimeout(() => launchConfetti(), 550);
+    setTimeout(() => launchConfetti(), 1150);
   }
 
   function openFinaleModal() {
     if (!derived.finaleUnlocked) return;
-    const paras = (REWARDS.finaleLetter || []).map((p) => `<p>${p}</p>`).join("");
-    els.finaleLetter.innerHTML = `
-      <div class="parchment-letter-body">${paras}</div>
-      <div class="webgl-candle-stage">
-        <canvas id="candle-webgl" class="candle-webgl-canvas" aria-label="شمع روشن ۲۹ سالگی"></canvas>
-        <div id="candle-css-fallback" class="candle-wrap hidden">
-          <div class="candle-flame"></div>
-          <div class="candle-wick"></div>
-          <div class="candle-body"></div>
+    window.DorsaWebGL?.unmountCandleShader();
+
+    const renderBottle = () => {
+      els.finaleLetter.innerHTML = `
+        <div class="bottle-stage">
+          <button id="open-bottle-btn" class="glass-bottle-btn" type="button" aria-label="باز کردن بطری نامه">
+            <svg viewBox="0 0 180 250" width="168" height="232" fill="none" class="bottle-svg">
+              <defs>
+                <linearGradient id="glassBody" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="rgba(225,244,255,0.62)" />
+                  <stop offset="28%" stop-color="rgba(186,222,242,0.22)" />
+                  <stop offset="76%" stop-color="rgba(176,214,236,0.18)" />
+                  <stop offset="100%" stop-color="rgba(235,248,255,0.58)" />
+                </linearGradient>
+                <linearGradient id="scrollRoll" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#d8b477" />
+                  <stop offset="48%" stop-color="#f9ecd0" />
+                  <stop offset="100%" stop-color="#c99f5d" />
+                </linearGradient>
+              </defs>
+              <!-- Cork Stopper + Crimson Wax Seal -->
+              <g id="bottle-cork" class="bottle-cork">
+                <rect x="74" y="14" width="32" height="30" rx="5" fill="#b47e49" stroke="#5c391c" stroke-width="2" />
+                <path d="M72 22 Q90 28 108 22 L106 34 Q90 38 74 34 Z" fill="#b8272a" stroke="#661215" stroke-width="1.3" />
+                <circle cx="90" cy="27" r="6" fill="#d9383c" stroke="#f7d894" stroke-width="1.2" />
+              </g>
+              <!-- Glass Bottle Neck & Shoulders -->
+              <path d="M68 42 H112 V50 H106 V78 C106 94 136 106 136 136 V218 C136 232 124 240 90 240 C56 240 44 232 44 218 V136 C44 106 74 94 74 78 V50 H68 Z" fill="url(#glassBody)" stroke="#4c6b82" stroke-width="2.4" />
+              <!-- Rolled Vintage Parchment Scroll Inside the Bottle -->
+              <g transform="rotate(-7 90 168)">
+                <rect x="72" y="106" width="36" height="114" rx="8" fill="url(#scrollRoll)" stroke="#6b4220" stroke-width="1.8" />
+                <ellipse cx="90" cy="108" rx="18" ry="5" fill="#e8cd98" stroke="#6b4220" stroke-width="1.4" />
+                <rect x="71" y="156" width="38" height="10" rx="3" fill="#b8272a" stroke="#681316" stroke-width="1.2" />
+                <circle cx="90" cy="161" r="7" fill="#d13438" stroke="#f8e0a4" stroke-width="1.2" />
+              </g>
+              <!-- Specular Glass Reflections & Sparkles -->
+              <path d="M56 136 V214" stroke="rgba(255,255,255,0.75)" stroke-width="4" stroke-linecap="round" />
+              <path d="M126 142 V202" stroke="rgba(255,255,255,0.4)" stroke-width="2.5" stroke-linecap="round" />
+              <circle cx="32" cy="94" r="3" fill="#ffd86b" />
+              <circle cx="148" cy="108" r="2.5" fill="#ffd86b" />
+              <circle cx="144" cy="64" r="3.5" fill="#ffd86b" />
+            </svg>
+            <div class="bottle-cta">🍾 بطری رو لمس کن تا نامه باز بشه ✨</div>
+          </button>
         </div>
-      </div>
-    `;
+      `;
+
+      document.getElementById("open-bottle-btn")?.addEventListener("click", () => {
+        const cork = document.getElementById("bottle-cork");
+        if (cork) cork.classList.add("popped");
+        SoundFX.waxBreak();
+        launchConfetti();
+        setTimeout(renderUnrolledScroll, 420);
+      });
+    };
+
+    const renderUnrolledScroll = () => {
+      const paras = (REWARDS.finaleLetter || []).map((p) => `<p>${p}</p>`).join("");
+      const sign = REWARDS.finaleSign || "";
+      els.finaleLetter.innerHTML = `
+        <div class="old-scroll-wrap">
+          <div class="scroll-rod top"></div>
+          <div class="old-letter-paper">
+            <div class="old-letter-date">ایروان · ۱۶ دسامبر ۲۰۲۶</div>
+            <div class="old-letter-text">${paras}</div>
+            ${sign ? `<div class="old-letter-sign">${sign}</div>` : ""}
+          </div>
+          <div class="scroll-rod bottom"></div>
+        </div>
+        <div class="webgl-candle-stage">
+          <canvas id="candle-webgl" class="candle-webgl-canvas" aria-label="شمع روشن ۲۹ سالگی"></canvas>
+          <div id="candle-css-fallback" class="candle-wrap hidden">
+            <div class="candle-flame"></div>
+            <div class="candle-wick"></div>
+            <div class="candle-body"></div>
+          </div>
+        </div>
+      `;
+      requestAnimationFrame(() => {
+        const c = document.getElementById("candle-webgl");
+        const ok = window.DorsaWebGL && window.DorsaWebGL.mountCandleShader(c);
+        if (!ok) {
+          c?.classList.add("hidden");
+          document.getElementById("candle-css-fallback")?.classList.remove("hidden");
+        }
+      });
+    };
+
+    renderBottle();
     els.finaleModal.classList.remove("hidden");
-    requestAnimationFrame(() => {
-      const c = document.getElementById("candle-webgl");
-      const ok = window.DorsaWebGL && window.DorsaWebGL.mountCandleShader(c);
-      if (!ok) {
-        c?.classList.add("hidden");
-        document.getElementById("candle-css-fallback")?.classList.remove("hidden");
-      }
-    });
     launchConfetti();
   }
 
   function recompute(isHydration) {
-    const next = window.DorsaSync.deriveState(serverEvents, ui.offlineOverrides);
+    const next = window.DorsaSync.deriveState(serverEvents, []);
     if (next.resetId !== ui.resetId) {
       Object.assign(ui, defaultUi(), { resetId: next.resetId });
       decryptShownForStop = null;
@@ -972,13 +895,11 @@
       if (next.currentChapter !== prev.currentChapter && next.phase === "clues") {
         ui.viewedClueIndex = 0;
         ui.intermissionForStop = null;
-        ui.codeBoxOpen = false;
         activeStoryCard = null;
         saveUi();
         playSealBreak();
         launchConfetti();
       } else if (next.completedChapters.length > prev.completedChapters.length) {
-        ui.codeBoxOpen = false;
         saveUi();
         const doneStop = getStop(next.currentChapter);
         if (doneStop && doneStop.isCipherHunt && doneStop.cipherMeta) {
@@ -986,6 +907,9 @@
             decryptShownForStop = doneStop.id;
             playDecryptCinema(doneStop.cipherMeta);
           }
+        } else if (doneStop && doneStop.isTreasure) {
+          playSealBreak();
+          launchBigCelebration();
         } else {
           playSealBreak();
           launchConfetti();
@@ -996,12 +920,6 @@
         activeStoryCard = null;
         saveUi();
         SoundFX.clueStep();
-      }
-      if (next.scratchUnlocked && !prev.scratchUnlocked && !ui.scratchScratched) {
-        setTimeout(() => {
-          openScratchModal();
-          launchConfetti();
-        }, 620);
       }
       if (next.finaleUnlocked && !prev.finaleUnlocked) {
         playSealBreak();
@@ -1093,8 +1011,6 @@
     els.soundBtn.textContent = ui.soundMuted ? "🔇" : "🔊";
     els.soundBtn.classList.toggle("active", !ui.soundMuted);
   });
-  els.closeScratchBtn.addEventListener("click", () => els.scratchModal.classList.add("hidden"));
-  els.scratchDoneBtn.addEventListener("click", () => els.scratchModal.classList.add("hidden"));
   els.closeVaultBtn.addEventListener("click", () => els.vaultModal.classList.add("hidden"));
   els.closeFinaleBtn.addEventListener("click", () => {
     window.DorsaWebGL?.unmountCandleShader();

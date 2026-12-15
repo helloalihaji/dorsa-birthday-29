@@ -2054,6 +2054,132 @@ body::before { opacity: 0 !important; }
 .voucher-tag { color: #7a461c; }
 .voucher-headline { color: #9c1e22; }
 .voucher-copy { color: #2d190b; font-weight: 600; }
+/* In-Page Golden Treasure Celebration Card (Chapter 3 ArinSkin) */
+.treasure-celebration-card {
+  width: 100%;
+  max-width: 356px;
+  margin: 0.35rem auto 1rem;
+  padding: 1.1rem 1.05rem;
+  border-radius: 20px;
+  border: 2px solid #b72a2c;
+  background:
+    radial-gradient(circle at 20% 0%, rgba(255, 224, 130, 0.55), transparent 60%),
+    linear-gradient(155deg, #fff8e4 0%, #f5deb0 55%, #e6c07b 100%);
+  box-shadow: inset 0 0 22px rgba(164, 104, 28, 0.24), 0 12px 30px rgba(132, 23, 27, 0.24);
+}
+.treasure-tag {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #7c471b;
+  margin-bottom: 0.35rem;
+}
+.treasure-headline {
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: #9e1c20;
+  margin-bottom: 0.4rem;
+  line-height: 1.45;
+}
+.treasure-copy {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.75;
+  color: #2f1a0c;
+}
+
+/* Interactive Glass Message Bottle -> Unrolling Vintage Parchment Scroll */
+.bottle-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem 0 0.4rem;
+}
+.glass-bottle-btn {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.5rem;
+}
+.bottle-svg {
+  filter: drop-shadow(0 14px 24px rgba(34, 24, 14, 0.32));
+  animation: bottleFloat 3s ease-in-out infinite alternate;
+}
+@keyframes bottleFloat {
+  0% { transform: translateY(0) rotate(-2deg); }
+  100% { transform: translateY(-9px) rotate(2deg); }
+}
+.bottle-cork { transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease; }
+.bottle-cork.popped { transform: translateY(-48px) rotate(-24deg); opacity: 0; }
+.bottle-cta {
+  padding: 0.55rem 1.15rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #c93437, #941b20);
+  color: #fff9ed;
+  font-size: 0.86rem;
+  font-weight: 800;
+  box-shadow: 0 8px 20px rgba(148, 27, 32, 0.34);
+}
+
+.old-scroll-wrap {
+  margin: 0.35rem 0 0.95rem;
+  animation: unrollScroll 620ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: top center;
+}
+@keyframes unrollScroll {
+  0% { opacity: 0; transform: scaleY(0.14); }
+  100% { opacity: 1; transform: scaleY(1); }
+}
+.scroll-rod {
+  height: 12px;
+  margin-inline: -6px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #b8844c 0%, #6f421d 55%, #47270d 100%);
+  border: 1px solid #3d210b;
+  box-shadow: 0 4px 10px rgba(38, 20, 6, 0.38);
+}
+.old-letter-paper {
+  position: relative;
+  padding: 1.15rem 1.15rem 1.05rem;
+  background:
+    repeating-linear-gradient(180deg, transparent 0px, transparent 31px, rgba(132, 86, 40, 0.14) 32px),
+    radial-gradient(ellipse at 50% 0%, rgba(255, 250, 234, 0.65), transparent 65%),
+    linear-gradient(172deg, #faf0d7 0%, #eed7aa 55%, #e1bf85 100%);
+  border-inline: 1.8px solid #7d4e25;
+  box-shadow: inset 0 0 30px rgba(114, 66, 22, 0.34);
+  text-align: right;
+  color: #2b1609;
+}
+.old-letter-date {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #824b1d;
+  text-align: left;
+  margin-bottom: 0.65rem;
+}
+.old-letter-text {
+  font-size: 0.96rem;
+  font-weight: 600;
+  line-height: 2.02;
+}
+.old-letter-text p { margin: 0 0 0.7rem; }
+.old-letter-text p:last-child { margin-bottom: 0; }
+.old-letter-sign {
+  margin-top: 0.8rem;
+  text-align: left;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #961e22;
+}
+
 .whisper-from { color: #ffe39e; }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,10 +1,5 @@
 window.DORSA_CHANNEL = "dorsa-bday29-yrv-v3-971216-q7x2m";
 
-window.DORSA_SPECIAL_CODES = {
-  scratch: "7748",
-  finale: "8839",
-};
-
 window.DORSA_RANKS = [
   { minXp: 0, title: "مسافرِ برف ❄️", level: 1 },
   { minXp: 250, title: "رمزگشای شهر 🗝️", level: 2 },
@@ -13,22 +8,22 @@ window.DORSA_RANKS = [
 ];
 
 window.DORSA_REWARDS = {
-  scratchVoucher: {
-    tag: "DORSA · 29TH BIRTHDAY VIP",
-    headline: "خرید آزادِ K-Beauty — هرچی دلت خواست! ✨",
+  treasureBanner: {
+    tag: "DORSA · 29TH BIRTHDAY TREASURE",
+    headline: "🎉 گنجِ ۲۹ سالگی کشف شد: خرید آزادِ K-Beauty!",
     copy: "توی ArinSkin (و اگر خواستی یه دقیقه بالاتر توی Rouge) — هرچی چشمت گرفت مهمونِ منی! ❤️",
   },
   finaleLetter: [
+    "درسایِ عزیزم،",
     "مرسی که قشنگ‌ترین همسفرِ زندگی من توی این شهر برفی هستی. امشب از قصه‌های پنهانِ ایروان گذشتیم تا زیرِ نورِ گرمِ همین عمارت کنار هم بنشینیم...",
-    "امیدوارم ۲۹ سالگیت پر از درخشش، سفر، خنده‌های از ته دل و شب‌های گرمِ کنار هم باشه. به سلامتی قشنگ‌ترین متولد ۱۹۹۷ دنیا! 🍷✨❤️",
+    "امیدوارم ۲۹ سالگیت پر از درخشش، سفر، خنده‌های از ته دل و شب‌های گرمِ کنار هم باشه. به سلامتی قشنگ‌ترین متولد ۱۹۹۷ دنیا! 🍷✨",
   ],
+  finaleSign: "تا ابد کنارِ تو ❤️",
 };
 
 window.DORSA_STOPS = [
   {
     id: 1,
-    startCode: "4183",
-    arriveCode: "7392",
     xp: 250,
     mysteryTitle: "پاکتِ اول · آغازِ قصه",
     coords: [40.179964, 44.508632],
@@ -64,8 +59,6 @@ window.DORSA_STOPS = [
   },
   {
     id: 2,
-    startCode: "6249",
-    arriveCode: "8517",
     xp: 400,
     isCipherHunt: true,
     cipherMeta: {
@@ -158,10 +151,8 @@ window.DORSA_STOPS = [
   },
   {
     id: 3,
-    startCode: "3951",
-    arriveCode: "9146",
     xp: 350,
-    hasScratchCard: true,
+    isTreasure: true,
     mysteryTitle: "پاکتِ سوم · درِ مخفیِ ۶۹",
     coords: [40.182670, 44.514730],
     clues: [
@@ -188,8 +179,6 @@ window.DORSA_STOPS = [
   },
   {
     id: 4,
-    startCode: "7461",
-    arriveCode: "3895",
     xp: 400,
     isFinale: true,
     mysteryTitle: "پاکتِ نهایی · عمارتِ پنهان",

@@ -1,6 +1,97 @@
-/* Illustrated Vintage Christmas Treasure Map Engine powered by Rough.js (roughjs@4.6.6) */
+/* Illustrated Vintage Christmas Treasure Map Engine (Zero-CDN Hand-Inked Rough Sketch Renderer) */
 window.DorsaMapArt = (function () {
   "use strict";
+
+  /* Built-in Rough.js-compatible hand-sketched ink + hachure pen (0ms load, 100% offline-safe) */
+  function createSketchPen(ctx) {
+    let seed = 1337;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    const jit = (r) => (rnd() - 0.5) * 2 * (r || 1.2);
+
+    function sketchLine(x1, y1, x2, y2, r) {
+      const mx = (x1 + x2) / 2 + jit(r * 1.4);
+      const my = (y1 + y2) / 2 + jit(r * 1.4);
+      ctx.beginPath();
+      ctx.moveTo(x1 + jit(r), y1 + jit(r));
+      ctx.quadraticCurveTo(mx, my, x2 + jit(r), y2 + jit(r));
+      ctx.stroke();
+    }
+
+    function drawPoly(pts, opts) {
+      const o = opts || {};
+      const r = o.roughness || 1.2;
+      if (o.fill) {
+        ctx.save();
+        ctx.beginPath();
+        pts.forEach(([x, y], i) => { if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+        ctx.closePath();
+        ctx.fillStyle = o.fill;
+        if (o.fillStyle === "hachure") {
+          ctx.globalAlpha = 0.85;
+          ctx.fill();
+          ctx.clip();
+          const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+          const minX = Math.min(...xs) - 20, maxX = Math.max(...xs) + 20;
+          const minY = Math.min(...ys) - 20, maxY = Math.max(...ys) + 20;
+          ctx.strokeStyle = "rgba(58,34,16,0.22)";
+          ctx.lineWidth = o.fillWeight || 1;
+          const gap = o.hachureGap || 4;
+          for (let d = minX - (maxY - minY); d < maxX + (maxY - minY); d += gap) {
+            sketchLine(d, minY, d + (maxY - minY) * 0.7, maxY, 0.6);
+          }
+        } else {
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      if (o.stroke !== "none") {
+        ctx.save();
+        ctx.strokeStyle = o.stroke || "#422714";
+        ctx.lineWidth = o.strokeWidth || 1.1;
+        ctx.lineCap = "round";
+        for (let pass = 0; pass < 2; pass++) {
+          for (let i = 0; i < pts.length; i++) {
+            const a = pts[i], b = pts[(i + 1) % pts.length];
+            sketchLine(a[0], a[1], b[0], b[1], r * (pass === 0 ? 0.8 : 1.1));
+          }
+        }
+        ctx.restore();
+      }
+    }
+
+    return {
+      polygon: drawPoly,
+      rectangle: (x, y, w, h, o) => drawPoly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], o),
+      ellipse: (cx, cy, w, h, o) => {
+        const pts = [];
+        for (let i = 0; i < 16; i++) {
+          const a = (i / 16) * Math.PI * 2;
+          pts.push([cx + Math.cos(a) * (w / 2), cy + Math.sin(a) * (h / 2)]);
+        }
+        drawPoly(pts, o);
+      },
+      circle: (cx, cy, d, o) => {
+        const pts = [];
+        for (let i = 0; i < 18; i++) {
+          const a = (i / 18) * Math.PI * 2;
+          pts.push([cx + Math.cos(a) * (d / 2), cy + Math.sin(a) * (d / 2)]);
+        }
+        drawPoly(pts, o);
+      },
+      path: (dStr, o) => {
+        const coords = dStr.match(/-?\d+(\.\d+)?/g);
+        if (!coords || coords.length < 4) return;
+        ctx.save();
+        ctx.strokeStyle = (o && o.stroke) || "#422714";
+        ctx.lineWidth = (o && o.strokeWidth) || 1.2;
+        ctx.lineCap = "round";
+        for (let i = 0; i < coords.length - 2; i += 2) {
+          sketchLine(Number(coords[i]), Number(coords[i + 1]), Number(coords[i + 2]), Number(coords[i + 3]), (o && o.roughness) || 1.3);
+        }
+        ctx.restore();
+      },
+    };
+  }
 
   function drawPine(rc, ctx, x, y, s, decorated) {
     const g = "#2e5e3f";
@@ -203,7 +294,7 @@ window.DorsaMapArt = (function () {
   }
 
   function renderStaticMap(canvas) {
-    if (!canvas || typeof window.rough === "undefined") return false;
+    if (!canvas) return false;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = window.innerWidth, h = window.innerHeight;
     canvas.width = Math.max(1, Math.floor(w * dpr));
@@ -212,7 +303,7 @@ window.DorsaMapArt = (function () {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
-    const rc = window.rough.canvas(canvas);
+    const rc = typeof window.rough !== "undefined" ? window.rough.canvas(canvas) : createSketchPen(ctx);
     const s = Math.max(14, Math.min(22, w * 0.044));
 
     // 1. Subtle hand-inked mountain ridges around map shoulders
