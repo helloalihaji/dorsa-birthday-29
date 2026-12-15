@@ -240,17 +240,28 @@
 
   function renderCompassBezelSvg() {
     return `
-      <svg class="compass-bezel-svg" viewBox="0 0 100 100" fill="none" aria-hidden="true">
-        <circle cx="50" cy="50" r="46" stroke="rgba(235,193,118,0.52)" stroke-width="1" stroke-dasharray="1.5 3.5" />
-        <circle cx="50" cy="50" r="39" stroke="rgba(235,193,118,0.28)" stroke-width="0.7" />
-        <polygon points="50,4 53,22 50,18 47,22" fill="#f5d896" opacity="0.9" />
-        <polygon points="50,96 53,78 50,82 47,78" fill="rgba(235,193,118,0.55)" />
-        <polygon points="4,50 22,53 18,50 22,47" fill="rgba(235,193,118,0.55)" />
-        <polygon points="96,50 78,53 82,50 78,47" fill="rgba(235,193,118,0.55)" />
-        <line x1="17" y1="17" x2="25" y2="25" stroke="rgba(235,193,118,0.35)" stroke-width="0.9" />
-        <line x1="83" y1="17" x2="75" y2="25" stroke="rgba(235,193,118,0.35)" stroke-width="0.9" />
-        <line x1="17" y1="83" x2="25" y2="75" stroke="rgba(235,193,118,0.35)" stroke-width="0.9" />
-        <line x1="83" y1="83" x2="75" y2="75" stroke="rgba(235,193,118,0.35)" stroke-width="0.9" />
+      <svg class="compass-bezel-svg" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+        <circle cx="60" cy="60" r="54" stroke="#5c381e" stroke-width="1.4" />
+        <circle cx="60" cy="60" r="49" stroke="#8a5a30" stroke-width="0.9" stroke-dasharray="2 3" />
+        <text x="60" y="13" text-anchor="middle" fill="#4a2a14" font-family="Cormorant Garamond, Georgia, serif" font-size="11" font-weight="700">N</text>
+        <text x="60" y="114" text-anchor="middle" fill="#4a2a14" font-family="Cormorant Garamond, Georgia, serif" font-size="10" font-weight="700">S</text>
+        <text x="111" y="64" text-anchor="middle" fill="#4a2a14" font-family="Cormorant Garamond, Georgia, serif" font-size="10" font-weight="700">E</text>
+        <text x="9" y="64" text-anchor="middle" fill="#4a2a14" font-family="Cormorant Garamond, Georgia, serif" font-size="10" font-weight="700">W</text>
+        <!-- Diagonal Star Points -->
+        <polygon points="60,60 85,35 66,60" fill="#8b5d34" opacity="0.55" />
+        <polygon points="60,60 35,85 54,60" fill="#8b5d34" opacity="0.55" />
+        <polygon points="60,60 85,85 60,66" fill="#8b5d34" opacity="0.55" />
+        <polygon points="60,60 35,35 60,54" fill="#8b5d34" opacity="0.55" />
+        <!-- Classic Engraved N/E/S/W Dual-Facet Star (image.png style) -->
+        <polygon points="60,18 67,53 60,60" fill="#5b381f" />
+        <polygon points="60,18 53,53 60,60" fill="#f7e7c8" stroke="#5b381f" stroke-width="0.8" />
+        <polygon points="60,102 53,67 60,60" fill="#5b381f" />
+        <polygon points="60,102 67,67 60,60" fill="#f7e7c8" stroke="#5b381f" stroke-width="0.8" />
+        <polygon points="102,60 67,67 60,60" fill="#5b381f" />
+        <polygon points="102,60 67,53 60,60" fill="#f7e7c8" stroke="#5b381f" stroke-width="0.8" />
+        <polygon points="18,60 53,53 60,60" fill="#5b381f" />
+        <polygon points="18,60 53,67 60,60" fill="#f7e7c8" stroke="#5b381f" stroke-width="0.8" />
+        <circle cx="60" cy="60" r="4.5" fill="#b72a2c" stroke="#f8ebd0" stroke-width="1.2" />
       </svg>
     `;
   }
@@ -608,8 +619,8 @@
           <div class="compass-big ${isCipherClue ? "compact" : ""}">
             ${renderCompassBezelSvg()}
             <div id="compass-arrow" class="compass-big-arrow" style="transform:rotate(${Math.round(cInfo.angle)}deg)">
-              <svg viewBox="0 0 24 24" width="44" height="44" fill="none">
-                <path d="M12 2L19 20.5L12 16.2L5 20.5L12 2Z" fill="#f7e1ad" stroke="#161108" stroke-width="1"/>
+              <svg viewBox="0 0 24 24" width="40" height="40" fill="none">
+                <path d="M12 1.5L18.5 19.5L12 15.2L5.5 19.5L12 1.5Z" fill="#b72a2c" stroke="#fff7e6" stroke-width="1.3"/>
               </svg>
             </div>
           </div>

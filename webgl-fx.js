@@ -1,4 +1,4 @@
-/* Real-Time WebGL GLSL Shaders: Candlelit Ancient Treasure Map + Volumetric Candle Flame */
+/* Real-Time WebGL GLSL Shaders: Vintage Storybook Watercolor Christmas Map + Volumetric Candle Flame */
 window.DorsaWebGL = (function () {
   "use strict";
 
@@ -11,7 +11,7 @@ window.DorsaWebGL = (function () {
     }
   `;
 
-  /* Shader 1: Candlelit Antique Treasure Map (Parchment fBm + Compass Rose + Rhumb Lines + Lantern Heat + Embers) */
+  /* Shader 1: Vintage Storybook Watercolor Christmas Map (Nordic Slate-Blue + Hand-Painted Cream Parchment + Golden Stardust + Snowflakes) */
   const MAP_FRAG_SRC = `
     precision highp float;
     varying vec2 vUv;
@@ -41,10 +41,17 @@ window.DorsaWebGL = (function () {
       mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
       for (int i = 0; i < 4; i++) {
         v += a * noise(p);
-        p = rot * p * 2.03;
+        p = rot * p * 2.02;
         a *= 0.5;
       }
       return v;
+    }
+
+    float starShape(vec2 p, float r) {
+      vec2 ap = abs(p);
+      float d = min(length(p), (ap.x + ap.y) * 0.72);
+      float crossRays = exp(-ap.x * 55.0) * exp(-ap.y * 8.0) + exp(-ap.y * 55.0) * exp(-ap.x * 8.0);
+      return smoothstep(r, 0.0, d) + crossRays * 0.65;
     }
 
     void main() {
@@ -52,74 +59,83 @@ window.DorsaWebGL = (function () {
       float aspect = uRes.x / max(uRes.y, 1.0);
       vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
 
-      // Aged vellum / parchment multi-scale grain
-      float grain = fbm(p * 4.5 + vec2(1.7, 3.1));
-      float fine = fbm(p * 18.0 - vec2(4.2, 2.3));
-      float stain = fbm(p * 1.9 + vec2(8.1, -2.4));
+      // Watercolor cold-press paper grain
+      float paper = fbm(p * 14.0 + vec2(2.3, 1.1));
+      float wash = fbm(p * 3.4 - vec2(1.4, 2.7));
+      float coastNoise = fbm(p * 4.2 + vec2(5.1, -3.2));
 
-      // Subtle antique cartographic grid & rhumb lines radiating from off-center rose
-      vec2 rosePos = vec2(-0.18 * aspect, -0.26);
-      vec2 rp = p - rosePos;
-      float rDist = length(rp);
-      float rAng = atan(rp.y, rp.x);
+      // Organic hand-drawn parchment landmass centered behind content, framed by Nordic winter watercolor sea/sky
+      vec2 shapeP = (uv - vec2(0.5, 0.49)) * vec2(1.16, 1.08);
+      float distCenter = length(shapeP) + (coastNoise - 0.5) * 0.24;
+      float landMask = smoothstep(0.54, 0.44, distCenter);
+      float coastLine = smoothstep(0.016, 0.0, abs(distCenter - 0.485));
 
-      float circles = smoothstep(0.004, 0.0, abs(fract(rDist * 4.2) - 0.5) - 0.492) * smoothstep(0.95, 0.08, rDist);
-      float rays = smoothstep(0.012, 0.0, abs(sin(rAng * 8.0))) * smoothstep(0.06, 0.22, rDist) * smoothstep(0.95, 0.15, rDist);
-      float latLon = smoothstep(0.0025, 0.0, abs(fract(p.x * 3.2) - 0.5) - 0.495)
-                   + smoothstep(0.0025, 0.0, abs(fract(p.y * 3.2) - 0.5) - 0.495);
-      float mapInk = clamp(circles * 0.45 + rays * 0.28 + latLon * 0.16, 0.0, 1.0);
+      // Nordic winter slate-blue watercolor sea/sky (exact image.png blues)
+      vec3 seaDark = vec3(0.18, 0.29, 0.40);
+      vec3 seaLight = vec3(0.35, 0.50, 0.61);
+      vec3 seaCol = mix(seaDark, seaLight, wash * 0.78 + paper * 0.22);
 
-      // Breathing candlelight + touch lantern glow
-      float flicker = 0.94 + 0.04 * sin(uTime * 3.7) + 0.025 * sin(uTime * 7.3 + 1.4);
-      vec2 lanternPos = mix(vec2(0.0, 0.14), (uTouch - 0.5) * vec2(aspect, 1.0), 0.32);
-      float lDist = length(p - lanternPos);
-      float lantern = exp(-lDist * 2.15) * flicker;
+      // Warm vintage cream parchment center (exact image.png cream/vellum)
+      vec3 parchLight = vec3(0.965, 0.915, 0.805);
+      vec3 parchEdge = vec3(0.865, 0.745, 0.565);
+      vec3 parchCol = mix(parchEdge, parchLight, smoothstep(0.52, 0.14, distCenter) * 0.78 + paper * 0.22);
+      parchCol *= (0.94 + 0.10 * wash);
 
-      // Base smoked antique parchment palette (warm, luxury, night-friendly)
-      vec3 deepUmber = vec3(0.065, 0.043, 0.026);
-      vec3 agedVellum = vec3(0.21, 0.145, 0.082);
-      vec3 goldGlow = vec3(0.86, 0.64, 0.31);
-
-      // Dynamic proximity heat tinting
+      // Subtle dynamic heat tint on the watercolor wash during walking
       if (uHeat > 0.5 && uHeat < 1.5) {
-        // Cold: moonlit indigo ink
-        agedVellum = mix(agedVellum, vec3(0.09, 0.15, 0.22), 0.52);
-        goldGlow = mix(goldGlow, vec3(0.55, 0.72, 0.92), 0.35);
-      } else if (uHeat >= 1.5 && uHeat < 2.5) {
-        // Mild: antique teal-gold
-        agedVellum = mix(agedVellum, vec3(0.11, 0.18, 0.14), 0.42);
+        seaCol = mix(seaCol, vec3(0.16, 0.30, 0.45), 0.35);
       } else if (uHeat >= 2.5 && uHeat < 3.5) {
-        // Warm: rich amber firelight
-        agedVellum = mix(agedVellum, vec3(0.29, 0.19, 0.08), 0.55);
+        seaCol = mix(seaCol, vec3(0.42, 0.44, 0.48), 0.30);
+        parchCol = mix(parchCol, vec3(0.98, 0.90, 0.74), 0.35);
       } else if (uHeat >= 3.5) {
-        // Hot: glowing crimson-gold ember
-        agedVellum = mix(agedVellum, vec3(0.32, 0.11, 0.11), 0.62);
-        goldGlow = mix(goldGlow, vec3(0.98, 0.52, 0.36), 0.45);
+        seaCol = mix(seaCol, vec3(0.48, 0.24, 0.28), 0.42);
+        parchCol = mix(parchCol, vec3(0.99, 0.89, 0.78), 0.35);
       }
 
-      vec3 col = mix(deepUmber, agedVellum, grain * 0.68 + fine * 0.22);
-      col *= (0.82 + 0.32 * stain);
+      vec3 col = mix(seaCol, parchCol, landMask);
 
-      // Etched gold cartographic ink lines lit by lantern
-      col += goldGlow * mapInk * (0.14 + 0.32 * lantern);
+      // Hand-inked sepia shoreline contour + delicate engraved cartography grid & compass rings
+      vec3 sepiaInk = vec3(0.36, 0.22, 0.12);
+      col = mix(col, sepiaInk, coastLine * 0.55);
 
-      // Warm candlelit center pool + burnt-parchment vignette edges
-      col += goldGlow * lantern * 0.24;
-      float edge = smoothstep(1.08, 0.22, length(p * vec2(0.85, 0.95)));
-      col *= (0.34 + 0.72 * edge);
+      float grid = smoothstep(0.0024, 0.0, abs(fract(p.x * 3.4) - 0.5) - 0.496)
+                 + smoothstep(0.0024, 0.0, abs(fract(p.y * 3.4) - 0.5) - 0.496);
+      vec2 roseCenter = vec2(-0.34 * aspect, -0.38);
+      float rDist = length(p - roseCenter);
+      float rAng = atan(p.y - roseCenter.y, p.x - roseCenter.x);
+      float roseRings = smoothstep(0.004, 0.0, abs(fract(rDist * 5.0) - 0.5) - 0.492) * smoothstep(0.42, 0.05, rDist);
+      float roseRays = smoothstep(0.015, 0.0, abs(sin(rAng * 4.0))) * smoothstep(0.42, 0.05, rDist);
+      col = mix(col, sepiaInk, clamp(grid * 0.08 + (roseRings + roseRays) * 0.14, 0.0, 0.25));
 
-      // Subtle drifting golden embers / dust motes
-      float embers = 0.0;
-      for (int i = 0; i < 6; i++) {
+      // Sweeping golden fairy-dust arc across top sky (like Santa's sleigh trail!)
+      float arcY = 0.86 + 0.065 * sin(uv.x * 3.2 - 0.4);
+      float dArc = abs(uv.y - arcY);
+      float arcShimmer = fbm(vec2(uv.x * 16.0 - uTime * 0.45, uv.y * 16.0));
+      float fairyDust = exp(-dArc * 26.0) * (0.45 + 0.75 * arcShimmer);
+      col += vec3(0.98, 0.82, 0.42) * fairyDust * 0.42;
+
+      // Twinkling storybook golden stars along sky & margins
+      float stars = 0.0;
+      for (int i = 0; i < 8; i++) {
         float fi = float(i);
-        vec2 ep = vec2(
-          fract(sin(fi * 41.3) * 432.1 + sin(uTime * 0.18 + fi) * 0.08) - 0.5,
-          fract(fi * 0.19 + uTime * (0.032 + fi * 0.006)) - 0.5
-        ) * vec2(aspect, 1.0);
-        float d = length(p - ep);
-        embers += smoothstep(0.018, 0.0, d) * (0.45 + 0.55 * sin(uTime * 2.5 + fi * 2.1));
+        vec2 sp = vec2(
+          (fract(sin(fi * 73.1 + 1.2) * 213.7) - 0.5) * aspect * 0.92,
+          0.32 + fract(sin(fi * 31.7) * 98.3) * 0.15
+        );
+        if (i >= 5) sp.y = -0.36 - fract(fi * 0.37) * 0.10;
+        float tw = 0.45 + 0.55 * sin(uTime * (2.1 + fi * 0.35) + fi * 1.9);
+        stars += starShape(p - sp, 0.014) * tw;
       }
-      col += vec3(1.0, 0.84, 0.52) * embers * 0.55;
+      col += vec3(1.0, 0.88, 0.52) * clamp(stars, 0.0, 1.4) * 0.55;
+
+      // Touch-reactive warm golden lantern glow
+      vec2 tp = (uTouch - 0.5) * vec2(aspect, 1.0);
+      float touchGlow = exp(-length(p - tp) * 3.2);
+      col += vec3(1.0, 0.86, 0.56) * touchGlow * 0.14;
+
+      // Soft warm vintage storybook vignette around outer frame
+      float vig = smoothstep(1.18, 0.32, length((uv - 0.5) * vec2(1.1, 1.05)));
+      col *= (0.76 + 0.24 * vig);
 
       gl_FragColor = vec4(col, 1.0);
     }
@@ -132,27 +148,14 @@ window.DorsaWebGL = (function () {
     uniform float uTime;
     uniform vec2 uRes;
 
-    float hash(vec2 p) {
-      return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-    }
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float noise(vec2 p) {
-      vec2 i = floor(p);
-      vec2 f = fract(p);
-      vec2 u = f * f * (3.0 - 2.0 * f);
-      return mix(
-        mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
-        mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
-        u.y
-      );
+      vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
     }
     float fbm(vec2 p) {
-      float v = 0.0;
-      float a = 0.5;
-      for (int i = 0; i < 4; i++) {
-        v += a * noise(p);
-        p *= 2.05;
-        a *= 0.5;
-      }
+      float v = 0.0; float a = 0.5;
+      for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.05; a *= 0.5; }
       return v;
     }
 
@@ -161,46 +164,34 @@ window.DorsaWebGL = (function () {
       float aspect = uRes.x / max(uRes.y, 1.0);
       vec2 p = vec2((uv.x - 0.5) * aspect, uv.y);
 
-      // Gentle sway & rising heat turbulence
       float t = uTime;
       float sway = (sin(t * 2.6) * 0.018 + sin(t * 6.1) * 0.008) * smoothstep(0.32, 0.92, p.y);
       float turb = (fbm(vec2(p.x * 5.0, p.y * 4.5 - t * 3.4)) - 0.5) * 0.095 * smoothstep(0.32, 0.92, p.y);
 
-      // Flame local coords centered at wick top (y = 0.36)
       vec2 fp = vec2(p.x - sway - turb, (p.y - 0.36) / 0.54);
       float fy = fp.y;
-
-      // Teardrop envelope: fuller belly at bottom, tapering flame tip at top
       float width = 0.155 * sin(clamp(fy, 0.0, 1.0) * 3.14159) * mix(1.25, 0.32, clamp(fy, 0.0, 1.0));
       float dFlame = length(vec2(fp.x / max(width, 0.001), (fy - 0.48) * 1.95));
       float flameMask = smoothstep(1.08, 0.18, dFlame) * step(0.0, fy) * step(fy, 1.06);
-
-      // Inner incandescent core
       float dCore = length(vec2(fp.x / max(width * 0.52, 0.001), (fy - 0.32) * 2.7));
       float coreMask = smoothstep(0.95, 0.05, dCore) * step(0.0, fy);
-
-      // Blue oxygen-rich wick base
       float dBlue = length(vec2(fp.x / max(width * 0.65, 0.001), (fy - 0.12) * 5.5));
       float blueMask = smoothstep(1.0, 0.15, dBlue) * smoothstep(0.28, 0.04, fy) * step(0.0, fy);
 
-      // Breathing warm atmospheric halo
       float pulse = 0.92 + 0.06 * sin(t * 4.2) + 0.03 * sin(t * 9.7);
       float halo = exp(-length((p - vec2(sway * 0.5, 0.56)) * vec2(1.4, 1.2)) * 3.6) * pulse;
       float wideHalo = exp(-length((p - vec2(0.0, 0.52)) * vec2(1.1, 1.0)) * 2.1) * pulse;
 
-      // Ivory wax pillar + glowing subsurface top + wick
       float waxX = smoothstep(0.105, 0.095, abs(p.x));
       float waxY = step(p.y, 0.325) * step(0.02, p.y);
       float waxMask = waxX * waxY;
       float waxShade = 0.58 + 0.42 * cos(clamp(p.x / 0.1, -1.0, 1.0) * 1.45);
       float waxTopGlow = smoothstep(0.18, 0.325, p.y) * pulse;
-      vec3 waxCol = mix(vec3(0.58, 0.47, 0.34), vec3(0.98, 0.87, 0.68), waxShade);
-      waxCol += vec3(1.0, 0.62, 0.22) * waxTopGlow * 0.55;
+      vec3 waxCol = mix(vec3(0.58, 0.47, 0.34), vec3(0.98, 0.87, 0.68), waxShade) + vec3(1.0, 0.62, 0.22) * waxTopGlow * 0.55;
 
       float wickMask = smoothstep(0.009, 0.004, abs(p.x)) * step(0.32, p.y) * step(p.y, 0.385);
       vec3 wickCol = mix(vec3(0.08, 0.05, 0.03), vec3(1.0, 0.45, 0.12), smoothstep(0.34, 0.385, p.y));
 
-      // Combine lighting & colors with premultiplied alpha transparency
       vec3 outerCol = mix(vec3(0.92, 0.25, 0.04), vec3(1.0, 0.68, 0.18), smoothstep(0.85, 0.15, fy));
       vec3 flameCol = outerCol * flameMask;
       flameCol = mix(flameCol, vec3(1.0, 0.97, 0.84), coreMask * 0.94);
@@ -208,10 +199,7 @@ window.DorsaWebGL = (function () {
 
       vec3 col = vec3(1.0, 0.56, 0.16) * wideHalo * 0.34
                + vec3(1.0, 0.78, 0.36) * halo * 0.45
-               + waxCol * waxMask
-               + wickCol * wickMask
-               + flameCol;
-
+               + waxCol * waxMask + wickCol * wickMask + flameCol;
       float alpha = clamp(wideHalo * 0.42 + halo * 0.55 + waxMask + wickMask + flameMask, 0.0, 1.0);
       gl_FragColor = vec4(col, alpha);
     }
@@ -221,10 +209,7 @@ window.DorsaWebGL = (function () {
     const s = gl.createShader(type);
     gl.shaderSource(s, src);
     gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-      gl.deleteShader(s);
-      return null;
-    }
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { gl.deleteShader(s); return null; }
     return s;
   }
 
@@ -320,7 +305,7 @@ window.DorsaWebGL = (function () {
     const rect = canvas.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.max(1, Math.floor((rect.width || 220) * dpr));
-    canvas.height = Math.max(1, Math.floor((rect.height || 240) * dpr));
+    canvas.height = Math.max(1, Math.floor((rect.height || 225) * dpr));
     gl.viewport(0, 0, canvas.width, canvas.height);
 
     const t0 = performance.now();

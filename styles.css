@@ -1711,21 +1711,21 @@ body {
 .story-reveal-text strong { color: var(--gold-bright); }
 
 /* ================================================================
-   V5 ANCIENT TREASURE MAP & WEBGL CANDLELIT PARCHMENT THEME
+   V6 VINTAGE STORYBOOK WATERCOLOR CHRISTMAS MAP THEME (image.png)
    ================================================================ */
 :root {
-  --bg-deep: #120b06;
-  --bg-surface: #1d130b;
-  --bg-card: rgba(31, 20, 11, 0.86);
-  --ivory: #fbf1dc;
-  --ivory-muted: #d4c19d;
-  --gold: #dca957;
-  --gold-bright: #fae3ae;
-  --berry: #a42334;
-  --border-gold: rgba(224, 178, 102, 0.36);
+  --bg-deep: #314e68;
+  --bg-surface: #f5e6c8;
+  --bg-card: rgba(247, 234, 206, 0.94);
+  --ivory: #2b180c;
+  --ivory-muted: #613f25;
+  --gold: #a86c22;
+  --gold-bright: #8c2224;
+  --berry: #b72a2c;
+  --border-gold: rgba(94, 57, 30, 0.42);
 }
 
-html, body { background: #120b06; }
+html, body { background: #314e68; color: #2b180c; }
 
 #webgl-bg {
   position: fixed;
@@ -1737,164 +1737,295 @@ html, body { background: #120b06; }
   display: block;
 }
 
-/* Subtle Antique Cartography Double-Line Map Border */
+/* Vintage Hand-Inked Storybook Double-Border Frame */
 .map-frame-overlay {
   position: fixed;
   inset: calc(8px + env(safe-area-inset-top, 0px)) 8px calc(8px + env(safe-area-inset-bottom, 0px)) 8px;
   z-index: 5;
   pointer-events: none;
-  border: 1px solid rgba(224, 178, 102, 0.22);
+  border: 1.5px solid rgba(92, 56, 28, 0.45);
   border-radius: 14px;
-  box-shadow: inset 0 0 0 4px rgba(18, 11, 6, 0.35), inset 0 0 0 5px rgba(224, 178, 102, 0.14);
+  box-shadow: inset 0 0 0 4px rgba(246, 232, 202, 0.22), inset 0 0 0 5px rgba(92, 56, 28, 0.25);
 }
 
-/* Let WebGL map shader handle ambient heat smoothly without covering it */
 body::before { opacity: 0 !important; }
-#snow-canvas { opacity: 0.42; }
+#snow-canvas { opacity: 0.72; }
 
-/* Antique Brass HUD & Pills */
-.mini-pill, .mini-icon-btn {
-  background: rgba(29, 19, 11, 0.72);
-  border-color: rgba(224, 178, 102, 0.36);
-  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.14), 0 6px 18px rgba(0, 0, 0, 0.45);
+/* Curled Vintage Parchment Ribbon Banner (Santa's Delivery Route style) */
+.storybook-scroll-banner {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.55rem 1.45rem 0.48rem;
+  margin-bottom: 1.15rem;
+  border-radius: 8px 18px 8px 18px;
+  background: linear-gradient(168deg, #f8ecd2 0%, #ebd2a4 65%, #dcba82 100%);
+  border: 1.8px solid #5a361b;
+  box-shadow:
+    inset 0 0 14px rgba(132, 82, 34, 0.28),
+    0 8px 20px rgba(34, 20, 9, 0.26);
+  transform: rotate(-1.5deg);
 }
-.mini-dot.current { background: var(--gold-bright); box-shadow: 0 0 10px rgba(250, 227, 174, 0.6); }
+.scroll-banner-title {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-style: italic;
+  font-size: 1.38rem;
+  font-weight: 700;
+  color: #2f1a0d;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+}
+.scroll-banner-heart {
+  font-size: 0.85rem;
+  color: #b72a2c;
+  margin-top: 0.1rem;
+  line-height: 1;
+}
 
-/* Ancient Sealed Charter Intro & Prologue Parchment */
+/* Top HUD — Parchment Pills + Santa Crimson Dashed Route Trail */
+.mini-pill, .mini-icon-btn {
+  background: linear-gradient(160deg, rgba(250, 239, 215, 0.94), rgba(235, 210, 166, 0.94));
+  border: 1.5px solid #6b4323;
+  color: #361e0e;
+  box-shadow: 0 4px 12px rgba(24, 18, 12, 0.22);
+}
+.mini-icon-btn.active { background: #f3dcaf; border-color: #b72a2c; }
+.mini-dots {
+  position: relative;
+  gap: 0.55rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(249, 238, 213, 0.86);
+  border: 1.2px dashed rgba(183, 42, 44, 0.58);
+}
+.mini-dot {
+  width: 9px;
+  height: 9px;
+  background: rgba(94, 57, 30, 0.26);
+  border: 1px solid rgba(94, 57, 30, 0.4);
+}
+.mini-dot.current {
+  width: 22px;
+  background: #b72a2c;
+  border-color: #6b1517;
+  box-shadow: 0 0 8px rgba(183, 42, 44, 0.45);
+}
+.mini-dot.done { background: #2c6e49; border-color: #1c4a30; }
+
+/* Intro & Prologue — Espresso Sepia Ink on Warm Parchment */
 .intro-crest-ring {
-  border-color: rgba(235, 193, 118, 0.48);
-  background: radial-gradient(circle, rgba(220, 169, 87, 0.16), rgba(20, 12, 6, 0.55) 72%);
-  box-shadow: inset 0 0 18px rgba(220, 169, 87, 0.18), 0 14px 40px rgba(0, 0, 0, 0.6);
+  width: 98px;
+  height: 98px;
+  margin-bottom: 1rem;
+  border: 1.5px dashed #7a4b26;
+  background: radial-gradient(circle, rgba(255, 249, 232, 0.85), rgba(232, 206, 158, 0.65));
+  box-shadow: 0 10px 26px rgba(34, 20, 9, 0.22);
 }
 .intro-wax {
-  background: radial-gradient(circle at 32% 28%, #c93246, #7a1220 70%, #4d0912 100%);
-  box-shadow: inset 0 2px 5px rgba(255, 200, 205, 0.35), 0 12px 32px rgba(122, 18, 32, 0.65), 0 0 0 8px rgba(220, 169, 87, 0.14);
+  width: 74px;
+  height: 74px;
+  font-size: 2.2rem;
+  background: radial-gradient(circle at 30% 28%, #d4383b, #941b20 75%, #6a1014 100%);
+  box-shadow: inset 0 2px 5px rgba(255, 218, 218, 0.4), 0 8px 20px rgba(130, 24, 28, 0.42);
 }
-.prologue-kicker {
-  background: rgba(38, 24, 12, 0.8);
-  border-color: rgba(224, 178, 102, 0.44);
+.intro-date { color: #7a461c; font-weight: 700; }
+.intro-title {
+  background: none;
+  -webkit-text-fill-color: #2c170a;
+  color: #2c170a;
+  text-shadow: 0 1px 0 rgba(255, 250, 236, 0.85);
 }
+.intro-line { color: #4e311b; font-weight: 600; }
+
+.prologue-kicker, .time-pill {
+  background: linear-gradient(155deg, #f9edd3, #ebd3a6);
+  border: 1.4px solid #754925;
+  color: #6b221e;
+}
+.prologue-title, .reveal-hero-title, .intermission-title { color: #2b170a; }
+.reveal-hero-en { color: #9c2426; font-weight: 700; }
+.reveal-hero-story, .intermission-copy { color: #4d301a; font-weight: 500; }
+
 .prologue-story, .story-reveal-box {
-  background:
-    radial-gradient(ellipse at 50% 0%, rgba(242, 205, 132, 0.12), transparent 65%),
-    linear-gradient(165deg, rgba(44, 29, 16, 0.9), rgba(24, 15, 8, 0.94));
-  border: 1.2px solid rgba(224, 178, 102, 0.42);
-  box-shadow:
-    inset 0 0 28px rgba(10, 5, 2, 0.65),
-    inset 0 1px 0 rgba(255, 240, 200, 0.18),
-    0 18px 44px rgba(0, 0, 0, 0.6);
+  background: linear-gradient(168deg, rgba(250, 240, 216, 0.96), rgba(238, 217, 178, 0.96));
+  border: 1.8px solid #6b4222;
+  color: #2f1b0d;
+  box-shadow: inset 0 0 26px rgba(136, 86, 36, 0.22), 0 12px 30px rgba(30, 20, 10, 0.24);
+}
+.prologue-story strong, .story-reveal-text strong, .big-clue-text strong { color: #9e1f22; }
+.prologue-whisper { color: #8c2325; }
+.story-reveal-title { color: #8f1d20; }
+.story-reveal-text { color: #2f1b0d; }
+.story-reveal-badge {
+  color: #1f5436;
+  background: rgba(44, 110, 73, 0.14);
+  border-color: rgba(44, 110, 73, 0.45);
 }
 
-/* Maritime Burnished Brass Astrolabe Compass */
+/* Engraved Vintage Compass Rose + Clue Typography */
+.stage-kicker {
+  color: #7c2022;
+  background: rgba(249, 238, 212, 0.86);
+  border: 1px solid rgba(107, 66, 34, 0.35);
+  padding: 0.24rem 0.85rem;
+  border-radius: 999px;
+}
+.clue-seg { background: rgba(94, 57, 30, 0.22); }
+.clue-seg.active { background: #b72a2c; }
+
 .compass-big {
-  border: 2px solid rgba(235, 193, 118, 0.72);
-  background:
-    radial-gradient(circle at 34% 26%, rgba(250, 224, 166, 0.24), rgba(34, 21, 11, 0.92) 66%, rgba(16, 9, 4, 0.98) 100%);
-  box-shadow:
-    inset 0 0 22px rgba(0, 0, 0, 0.7),
-    inset 0 1px 0 rgba(255, 244, 212, 0.32),
-    0 18px 46px rgba(0, 0, 0, 0.65),
-    0 0 36px rgba(220, 169, 87, 0.2);
+  border: 2px solid #5e3a1f;
+  background: radial-gradient(circle, #faf0d8 0%, #ecd4a7 74%, #dab880 100%);
+  box-shadow: inset 0 0 18px rgba(112, 68, 28, 0.28), 0 12px 28px rgba(32, 22, 12, 0.28);
 }
-.compass-big::after { border-color: rgba(235, 193, 118, 0.34); }
-.compass-bezel-svg { opacity: 0.88; }
+.compass-big::after { display: none; }
+.compass-bezel-svg { inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); opacity: 1; }
+.heat-headline { color: #8f1f22; text-shadow: 0 1px 0 rgba(255, 250, 238, 0.8); }
+.heat-dir { color: #4e311b; font-weight: 600; }
+.big-clue-text {
+  color: #281509;
+  text-shadow: 0 1px 0 rgba(255, 250, 238, 0.75);
+}
 
-/* Hammered Brass & Aged Leather Cryptex Vault */
+/* Vintage Parchment Cryptex Vault & Crimson Dashed Trail */
 .cryptex-wrap, .cipher-dock {
-  background: linear-gradient(165deg, rgba(41, 27, 14, 0.88), rgba(20, 13, 7, 0.94));
-  border-color: rgba(224, 178, 102, 0.42);
-  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.16), 0 16px 36px rgba(0, 0, 0, 0.55);
+  background: linear-gradient(168deg, rgba(250, 240, 216, 0.95), rgba(236, 213, 170, 0.95));
+  border: 1.8px solid #6b4222;
+  box-shadow: inset 0 0 20px rgba(132, 82, 34, 0.2), 0 10px 24px rgba(28, 20, 12, 0.22);
 }
+.cryptex-label { color: #6e3e19; }
+.cryptex-rack { position: relative; }
 .cryptex-slot {
-  background: linear-gradient(180deg, rgba(14, 8, 4, 0.96), rgba(29, 19, 10, 0.94));
-  border-color: rgba(224, 178, 102, 0.24);
+  color: rgba(94, 57, 30, 0.42);
+  border: 1.5px dashed #8a5b32;
+  background: #fbf3e0;
+  box-shadow: inset 0 2px 5px rgba(120, 74, 30, 0.16);
+}
+.cryptex-slot.target {
+  border: 2px solid #b72a2c;
+  color: #b72a2c;
+  background: #fff9eb;
+  box-shadow: 0 0 0 3px rgba(183, 42, 44, 0.18);
+}
+.cryptex-slot.filled {
+  color: #fff8ea;
+  border: 1.8px solid #6b1517;
+  background: linear-gradient(145deg, #cc3739 0%, #a42024 60%, #801518 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 224, 210, 0.45), 0 6px 16px rgba(145, 28, 32, 0.34);
 }
 .cipher-input, .yandex-copy-box, .code-input {
-  background: rgba(15, 9, 5, 0.9);
-  border-color: rgba(224, 178, 102, 0.46);
+  background: #fffaf0;
+  border: 1.6px solid #754925;
+  color: #2b170a;
 }
+.yandex-code { color: #8c2123; }
+.cipher-input::placeholder { color: rgba(94, 57, 30, 0.55); }
+.cipher-hint-btn { color: #8c2325; }
+.cipher-hint-box {
+  border: 1.3px dashed #8c5a30;
+  background: rgba(255, 250, 236, 0.78);
+  color: #3a2210;
+}
+.code-err { color: #a81c20; font-weight: 700; }
+
+/* Santa Crimson Primary Buttons & Parchment Secondary Buttons */
 .btn-gold {
-  background: linear-gradient(135deg, #f9e3ad 0%, #d8a24a 52%, #b07a28 100%);
-  color: #1c1106;
-  box-shadow: inset 0 1px 0 rgba(255, 250, 230, 0.72), 0 12px 30px rgba(176, 122, 40, 0.38);
+  background: linear-gradient(135deg, #cc3538 0%, #a52226 55%, #84171b 100%);
+  color: #fff9ed;
+  border: 1.4px solid #631215;
+  box-shadow: inset 0 1px 0 rgba(255, 222, 200, 0.42), 0 10px 24px rgba(132, 23, 27, 0.34);
+}
+.btn-berry {
+  background: linear-gradient(135deg, #2f6c47 0%, #1e4b30 100%);
+  color: #fffaf0;
+  border-color: #163824;
+  box-shadow: 0 10px 22px rgba(30, 75, 48, 0.32);
 }
 .btn-ghost {
-  background: rgba(34, 22, 12, 0.7);
-  border-color: rgba(224, 178, 102, 0.38);
+  background: linear-gradient(160deg, rgba(251, 242, 220, 0.94), rgba(235, 212, 168, 0.94));
+  border: 1.5px solid #6e4424;
+  color: #341d0d;
+  font-weight: 700;
+}
+.copy-chip {
+  background: linear-gradient(135deg, #c93437, #9a1e22);
+  color: #fff9ed;
 }
 .radar-pulse, .taxi-emblem, .intermission-glow {
-  background: radial-gradient(circle at 35% 30%, rgba(250, 227, 174, 0.24), rgba(38, 24, 12, 0.92));
-  border-color: rgba(235, 193, 118, 0.65);
+  background: radial-gradient(circle, #fff8e6 0%, #ebd1a1 72%, #d8b478 100%);
+  border: 2px solid #7a4b26;
+  box-shadow: 0 10px 26px rgba(34, 22, 12, 0.24);
 }
+.intermission-key-btn { background: rgba(250, 239, 215, 0.9); border-color: #754925; color: #3a2210; }
 
-/* Antique Parchment Modals & Decryption Cinema */
-.modal-backdrop { background: rgba(10, 6, 3, 0.84); }
-.modal-card {
-  background: linear-gradient(165deg, #2a1c10 0%, #170f08 100%);
-  border: 1.5px solid rgba(224, 178, 102, 0.45);
-}
-.decrypt-overlay {
-  background: radial-gradient(circle at 50% 42%, rgba(56, 36, 18, 0.96), rgba(10, 6, 3, 0.98));
-}
-.decrypt-card {
-  background: linear-gradient(165deg, rgba(44, 29, 15, 0.96), rgba(20, 12, 6, 0.98));
-  border-color: rgba(250, 227, 174, 0.58);
-}
+/* Decoded Keycard, Modals & Decryption Cinema in Storybook Parchment */
 .decoded-keycard {
-  background:
-    radial-gradient(circle at 20% 0%, rgba(250, 227, 174, 0.22), transparent 58%),
-    linear-gradient(155deg, rgba(48, 32, 16, 0.95), rgba(23, 14, 7, 0.98));
+  background: linear-gradient(165deg, #faf0d8, #e8cca0);
+  border: 2px solid #8c2325;
+  box-shadow: inset 0 0 22px rgba(132, 82, 34, 0.24), 0 12px 28px rgba(30, 20, 10, 0.25);
 }
+.decoded-keycard-code { color: #8f1d20; }
+.decoded-keycard-addr { color: #245739; }
 
-/* ================================================================
-   FINALE LOVE LETTER: GENUINE AGED PARCHMENT SCROLL + WEBGL CANDLE
-   ================================================================ */
+.modal-backdrop { background: rgba(28, 43, 58, 0.72); }
+.modal-card {
+  background: linear-gradient(168deg, #f8ecd2 0%, #ead1a3 60%, #dcba82 100%);
+  border: 2px solid #6a4120;
+  color: #2b170a;
+  box-shadow: inset 0 0 36px rgba(114, 68, 26, 0.34), 0 24px 64px rgba(18, 28, 38, 0.55);
+}
+.modal-close { border-color: rgba(94, 57, 30, 0.4); background: rgba(255, 250, 236, 0.65); color: #3a210d; }
+.modal-eyebrow { color: #8c2325; }
+.modal-title { color: #2b170a; }
+.modal-desc, .scratch-status { color: #54351c; font-weight: 600; }
+.vault-item { border-color: rgba(94, 57, 30, 0.42); background: rgba(255, 250, 236, 0.55); color: #5a391e; }
+.vault-item.unlocked { border-color: #2c6e49; background: rgba(44, 110, 73, 0.14); color: #1e422c; }
+
+.decrypt-overlay { background: rgba(28, 45, 62, 0.88); }
+.decrypt-card {
+  background: linear-gradient(168deg, #f8ecd2 0%, #e9cfa0 65%, #d9b67d 100%);
+  border: 2px solid #6b4222;
+  color: #2b170a;
+  box-shadow: inset 0 0 38px rgba(116, 70, 26, 0.36), 0 28px 70px rgba(16, 26, 36, 0.65);
+}
+.decrypt-eyebrow { color: #9c2225; }
+.decrypt-arrow { color: #8c2325; }
+.decrypt-output {
+  color: #8f1d20;
+  border: 1.8px dashed #8c2325;
+  background: #fff9eb;
+  text-shadow: none;
+}
+.decrypt-sub { color: #472c17; font-weight: 600; }
+
+/* Finale Parchment Scroll + Real-Time Volumetric WebGL Candle */
 .finale-parchment-card {
   background:
-    radial-gradient(ellipse 90% 45% at 50% 100%, rgba(255, 170, 68, 0.28), transparent 65%),
-    radial-gradient(circle at 50% 0%, rgba(255, 248, 226, 0.55), transparent 55%),
-    linear-gradient(168deg, #f3e2be 0%, #e7cfa0 48%, #d6b67f 100%);
-  border: 2px solid #9c6e32;
+    radial-gradient(ellipse 90% 45% at 50% 100%, rgba(255, 175, 76, 0.32), transparent 65%),
+    linear-gradient(168deg, #f8ecd2 0%, #ead1a2 52%, #dab87e 100%);
+  border: 2px solid #6d4321;
   box-shadow:
-    inset 0 0 42px rgba(92, 54, 18, 0.44),
-    inset 0 0 0 6px rgba(156, 110, 50, 0.22),
-    0 28px 80px rgba(0, 0, 0, 0.8),
-    0 0 55px rgba(255, 168, 66, 0.24);
+    inset 0 0 42px rgba(108, 62, 22, 0.38),
+    inset 0 0 0 6px rgba(156, 110, 50, 0.2),
+    0 28px 80px rgba(16, 26, 38, 0.68);
   color: #2c1a0b;
-}
-.finale-parchment-card .modal-close {
-  border-color: rgba(92, 54, 18, 0.35);
-  background: rgba(92, 54, 18, 0.12);
-  color: #3a210d;
 }
 .finale-parchment-card .modal-eyebrow {
   font-family: 'Cormorant Garamond', Georgia, serif;
   font-style: italic;
   letter-spacing: 0.16em;
-  color: #7c471b;
+  color: #8c2325;
 }
-.finale-parchment-card .modal-title {
-  color: #2b1608;
-  text-shadow: 0 1px 0 rgba(255, 248, 230, 0.6);
-}
-.finale-parchment-card .finale-wax {
-  box-shadow: 0 6px 16px rgba(122, 18, 32, 0.45), 0 0 0 5px rgba(156, 110, 50, 0.2);
-}
-.finale-parchment-card .finale-letter {
-  background: transparent;
-  border: none;
-  padding: 0;
-  margin: 0.5rem 0 0;
-  color: #2e1b0d;
-}
+.finale-parchment-card .finale-letter { background: transparent; border: none; padding: 0; margin: 0.5rem 0 0; }
 .parchment-letter-body {
   text-align: right;
-  padding: 0.9rem 1rem;
+  padding: 0.95rem 1.05rem;
   border-radius: 14px;
-  border: 1px solid rgba(118, 72, 26, 0.28);
-  background: rgba(255, 248, 230, 0.34);
+  border: 1.3px solid rgba(118, 72, 26, 0.32);
+  background: rgba(255, 250, 236, 0.58);
   font-size: 0.94rem;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.95;
   color: #2a170a;
   margin-bottom: 0.9rem;
@@ -1910,15 +2041,18 @@ body::before { opacity: 0 !important; }
   overflow: hidden;
   display: grid;
   place-items: center;
-  background: radial-gradient(circle at 50% 48%, #2a1708 0%, #140a04 62%, #0a0502 100%);
-  border: 1.5px solid rgba(138, 88, 34, 0.58);
-  box-shadow: inset 0 0 32px rgba(0, 0, 0, 0.8), 0 10px 26px rgba(60, 32, 8, 0.35);
+  background: radial-gradient(circle at 50% 48%, #2d3e52 0%, #192635 58%, #0e1722 100%);
+  border: 2px solid #6b4222;
+  box-shadow: inset 0 0 32px rgba(8, 14, 22, 0.75), 0 10px 24px rgba(48, 28, 10, 0.26);
 }
-.candle-webgl-canvas {
-  width: 100%;
-  height: 100%;
-  display: block;
+.candle-webgl-canvas { width: 100%; height: 100%; display: block; }
+.scratch-underlay {
+  background: radial-gradient(circle at 25% 15%, #fffcf2, #f5e0b0 60%, #e5c27b 100%);
 }
+.voucher-tag { color: #7a461c; }
+.voucher-headline { color: #9c1e22; }
+.voucher-copy { color: #2d190b; font-weight: 600; }
+.whisper-from { color: #ffe39e; }
 
 @media (prefers-reduced-motion: reduce) {
   .radar-pulse, .riddle-opt.wrong, .candle-flame, .intermission-glow, .cryptex-slot.target, .cryptex-slot.filled { animation: none !important; }
