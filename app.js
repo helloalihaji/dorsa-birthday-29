@@ -22,6 +22,7 @@
   let toastTimer = null;
   let arrivedCooldownUntil = 0;
   let decryptShownForStop = null;
+  let activeStoryCard = null;
 
   const els = {
     intro: document.getElementById("intro-screen"),
@@ -54,8 +55,6 @@
     finaleModal: document.getElementById("finale-modal"),
     finaleLetter: document.getElementById("finale-letter"),
     closeFinaleBtn: document.getElementById("close-finale-btn"),
-    finaleStats: document.getElementById("finale-stats"),
-    celebrateBtn: document.getElementById("celebrate-btn"),
     decryptOverlay: document.getElementById("decrypt-overlay"),
     decryptSlots: document.getElementById("decrypt-slots"),
     decryptOutput: document.getElementById("decrypt-output"),
@@ -435,6 +434,64 @@
 
     const stop = getStop(derived.currentChapter);
 
+    if (activeStoryCard && stop && activeStoryCard.chapter === stop.id) {
+      delete document.body.dataset.heat;
+      const stopSlots = (derived.cipherSlots && derived.cipherSlots[stop.id]) || {};
+      let cryptexHtml = "";
+      if (stop.isCipherHunt && stop.cipherMeta) {
+        const countSolved = Object.keys(stopSlots).length;
+        const boxes = Array.from({ length: stop.cipherMeta.slots }, (_, idx) => {
+          const val = stopSlots[idx];
+          return `<div class="cryptex-slot ${val ? "filled" : ""}">${val || "?"}</div>`;
+        }).join("");
+        cryptexHtml = `
+          <div class="cryptex-wrap">
+            <div class="cryptex-label">
+              <span>🔐 قفلِ رمزیِ شهر</span>
+              <span>${toFa(countSolved)} از ${toFa(stop.cipherMeta.slots)} کشف شد</span>
+            </div>
+            <div class="cryptex-rack">${boxes}</div>
+          </div>
+        `;
+      }
+      const sr = activeStoryCard.storyReveal;
+      const btnText = activeStoryCard.isLast ? "🔓 رمزگشاییِ کدِ کامل ✨ ←" : "ادامه به نشانه‌ی بعدی ←";
+      els.stage.innerHTML = `
+        <article class="center-stage">
+          ${cryptexHtml}
+          <div class="story-reveal-box">
+            <div class="story-reveal-ico">${sr.icon || "✨"}</div>
+            <div class="story-reveal-badge">✓ نشانه‌ی «${activeStoryCard.char}» قفل شد!</div>
+            <h2 class="story-reveal-title">${sr.title}</h2>
+            <p class="story-reveal-text">${rich(sr.text)}</p>
+          </div>
+          <div class="bottom-dock">
+            <button class="btn-gold btn-hero" id="story-next-btn" type="button">${btnText}</button>
+          </div>
+        </article>
+      `;
+      document.getElementById("story-next-btn")?.addEventListener("click", () => {
+        const card = activeStoryCard;
+        activeStoryCard = null;
+        SoundFX.clueStep();
+        if (card.isLast) {
+          renderHud();
+          renderStage();
+          if (stop.isCipherHunt && stop.cipherMeta && decryptShownForStop !== stop.id) {
+            decryptShownForStop = stop.id;
+            playDecryptCinema(stop.cipherMeta);
+          } else {
+            playSealBreak();
+          }
+        } else {
+          ui.viewedClueIndex = Math.min(stop.clues.length - 1, card.clueIndex + 1);
+          saveUi();
+          renderStage();
+        }
+      });
+      return;
+    }
+
     if (derived.phase === "clues") {
       ensureRadarStarted();
       const maxClue = Math.min(derived.unlockedClueIndex, stop.clues.length - 1);
@@ -597,9 +654,13 @@
           derived.cipherSlots[stop.id][slotKey] = clue.displayChar;
           if (cIdx < total - 1) {
             derived.unlockedClueIndex = Math.max(derived.unlockedClueIndex, cIdx + 1);
-            ui.viewedClueIndex = cIdx + 1;
+            prevDerived = JSON.parse(JSON.stringify(derived));
+            if (clue.storyReveal) {
+              activeStoryCard = { chapter: stop.id, clueIndex: cIdx, char: clue.displayChar, storyReveal: clue.storyReveal, isLast: false };
+            } else {
+              ui.viewedClueIndex = cIdx + 1;
+            }
             saveUi();
-            showToast("🔓", "کد ثبت شد!", `نشانه‌ی «${clue.displayChar}» توی قفلِ شهر قفل شد ✨`);
             renderStage();
           } else {
             if (!derived.completedChapters.includes(stop.id)) derived.completedChapters.push(stop.id);
@@ -607,12 +668,17 @@
             prevDerived = JSON.parse(JSON.stringify(derived));
             saveUi();
             renderHud();
-            renderStage();
-            if (stop.isCipherHunt && stop.cipherMeta && decryptShownForStop !== stop.id) {
-              decryptShownForStop = stop.id;
-              playDecryptCinema(stop.cipherMeta);
+            if (clue.storyReveal) {
+              activeStoryCard = { chapter: stop.id, clueIndex: cIdx, char: clue.displayChar, storyReveal: clue.storyReveal, isLast: true };
+              renderStage();
             } else {
-              playSealBreak();
+              renderStage();
+              if (stop.isCipherHunt && stop.cipherMeta && decryptShownForStop !== stop.id) {
+                decryptShownForStop = stop.id;
+                playDecryptCinema(stop.cipherMeta);
+              } else {
+                playSealBreak();
+              }
             }
           }
         } else {
@@ -735,30 +801,9 @@
       return;
     }
 
-    const checked = ui.checkedTasks[stop.id] || [];
-    const riddleDone = ui.riddlesSolved.includes(stop.id);
-
-    const tasksHtml = (r.tasks || [])
-      .map((t, i) => {
-        const ok = checked.includes(i);
-        return `<button class="task-btn ${ok ? "done" : ""}" data-task="${i}" type="button"><span class="task-check">${ok ? "✓" : ""}</span><span>${t}</span></button>`;
-      })
-      .join("");
-
-    const riddleHtml = r.bonusRiddle
-      ? `<details class="riddle-panel">
-          <summary><span>🎲 چالش کوتاه این ایستگاه</span><span>${riddleDone ? "✅ +۵۰ XP" : "+۵۰ XP"}</span></summary>
-          ${riddleDone
-            ? `<div class="riddle-win">✨ ${r.bonusRiddle.winNote}</div>`
-            : `<p class="riddle-q">${r.bonusRiddle.q}</p>
-               ${r.bonusRiddle.options.map((o, idx) => `<button class="riddle-opt" data-ropt="${idx}" type="button">${o}</button>`).join("")}
-               <div id="riddle-msg" class="code-err"></div>`}
-        </details>`
-      : "";
-
     let specialGateHtml = "";
-    if (stop.hasScratchCard && derived.scratchUnlocked) {
-      specialGateHtml = `<button class="btn-berry" id="open-scratch-btn" type="button">${ui.scratchScratched ? "🎁 مشاهده دوباره کارت طلایی درسا" : "✨ خراشیدن کارت طلایی هدیه!"}</button>`;
+    if (stop.hasScratchCard && derived.scratchUnlocked && !ui.scratchScratched) {
+      specialGateHtml = `<button class="btn-berry" id="open-scratch-btn" type="button">✨ خراشیدن کارت طلایی هدیه!</button>`;
     }
     if (stop.isFinale && derived.finaleUnlocked) {
       specialGateHtml = `<button class="btn-gold" id="open-finale-btn" type="button">❤️ باز کردن نامه‌ی عاشقانه و شمع ۲۹ سالگی!</button>`;
@@ -777,7 +822,7 @@
       : "";
 
     const bottomBtnHtml = !isLastStop
-      ? `<button class="btn-ghost btn-full" id="enter-intermission-btn" type="button">✨ وارد استراحت بین مراحل شو</button>`
+      ? `<button class="btn-ghost btn-full" id="enter-intermission-btn" type="button">آماده برای مرحله‌ی بعد ✨</button>`
       : (!derived.finaleUnlocked ? renderOfflineCodeBox("کد آفلاین") : "");
 
     els.stage.innerHTML = `
@@ -789,8 +834,6 @@
         ${decodedKeycardHtml}
         <p class="reveal-hero-story">${r.story}</p>
         <div class="reveal-wide">
-          <div class="checklist-wrap">${tasksHtml}</div>
-          ${riddleHtml}
           <div class="stack-btns">
             ${specialGateHtml}
             ${bottomBtnHtml}
@@ -804,41 +847,6 @@
       ui.codeBoxOpen = false;
       saveUi();
       renderStage();
-    });
-
-    els.stage.querySelectorAll("[data-task]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const idx = Number(btn.dataset.task);
-        const list = ui.checkedTasks[stop.id] || [];
-        const oldLvl = getRank(computeTotalXp(derived)).level;
-        if (list.includes(idx)) ui.checkedTasks[stop.id] = list.filter((x) => x !== idx);
-        else { ui.checkedTasks[stop.id] = [...list, idx]; SoundFX.taskCheck(); }
-        saveUi();
-        const newRank = getRank(computeTotalXp(derived));
-        if (newRank.level > oldLvl) showToast("👑", "ارتقای سطح!", `سطح ${toFa(newRank.level)}: ${newRank.title}`);
-        renderHud();
-        renderStage();
-      });
-    });
-
-    els.stage.querySelectorAll("[data-ropt]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const idx = Number(btn.dataset.ropt);
-        if (idx === r.bonusRiddle.correctIndex) {
-          if (!ui.riddlesSolved.includes(stop.id)) ui.riddlesSolved.push(stop.id);
-          saveUi();
-          SoundFX.riddleWin();
-          launchConfetti();
-          renderHud();
-          renderStage();
-        } else {
-          btn.classList.remove("wrong");
-          void btn.offsetWidth;
-          btn.classList.add("wrong");
-          const msg = document.getElementById("riddle-msg");
-          if (msg) msg.textContent = r.bonusRiddle.wrongHint;
-        }
-      });
     });
 
     document.getElementById("open-scratch-btn")?.addEventListener("click", openScratchModal);
@@ -904,47 +912,17 @@
 
   function openFinaleModal() {
     if (!derived.finaleUnlocked) return;
-    let candleOut = false;
-    const savedWish = localStorage.getItem("dorsa_wish_2027") || "";
-    const renderFinaleBody = () => {
-      const paras = (REWARDS.finaleLetter || []).map((p) => `<p>${p}</p>`).join("");
-      els.finaleLetter.innerHTML = `
-        ${paras}
-        <div class="candle-stage">
-          <div class="candle-wrap">
-            <div id="c-flame" class="candle-flame ${candleOut ? "out" : ""}"></div>
-            <div class="candle-wick"></div>
-            <div class="candle-body"></div>
-          </div>
-          ${!candleOut
-            ? `<button id="blow-candle-btn" class="btn-berry" type="button">🌬️ چشمات رو ببند، آرزو کن و شمع ۲۹ رو فوت کن!</button>`
-            : savedWish
-              ? `<div class="capsule-sealed">💌 کپسولِ زمانِ ۳۰ سالگی مهروموم شد!<br>تا ۱۶ دسامبر ۲۰۲۷ اینجا محفوظه ❤️</div>`
-              : `<div style="text-align:right;margin-top:0.5rem;">
-                   <div class="section-mini-title"><span>⏳ کپسول زمان برای تولد ۳۰ سالگی (۲۰۲۷)</span></div>
-                   <textarea id="wish-input" class="capsule-input" placeholder="آرزوی ۲۹ سالگیت رو اینجا بنویس تا سال دیگه با هم بازش کنیم..."></textarea>
-                   <button id="seal-wish-btn" class="btn-gold" type="button">🕯️ مهروموم کردن آرزو تا ۲۰۲۷</button>
-                 </div>`}
+    const paras = (REWARDS.finaleLetter || []).map((p) => `<p>${p}</p>`).join("");
+    els.finaleLetter.innerHTML = `
+      ${paras}
+      <div class="candle-stage">
+        <div class="candle-wrap">
+          <div class="candle-flame"></div>
+          <div class="candle-wick"></div>
+          <div class="candle-body"></div>
         </div>
-      `;
-      document.getElementById("blow-candle-btn")?.addEventListener("click", () => {
-        candleOut = true;
-        SoundFX.waxBreak();
-        launchConfetti();
-        renderFinaleBody();
-      });
-      document.getElementById("seal-wish-btn")?.addEventListener("click", () => {
-        const val = (document.getElementById("wish-input")?.value || "").trim();
-        if (!val) return;
-        localStorage.setItem("dorsa_wish_2027", val);
-        SoundFX.riddleWin();
-        launchConfetti();
-        openFinaleModal();
-      });
-    };
-    const xp = computeTotalXp(derived);
-    els.finaleStats.textContent = `👑 ${getRank(xp).title} · ${toFa(xp)} XP · ${toFa(derived.completedChapters.length)} از ${toFa(STOPS.length)} مهر`;
-    renderFinaleBody();
+      </div>
+    `;
     els.finaleModal.classList.remove("hidden");
     launchConfetti();
   }
@@ -954,6 +932,7 @@
     if (next.resetId !== ui.resetId) {
       Object.assign(ui, defaultUi(), { resetId: next.resetId });
       decryptShownForStop = null;
+      activeStoryCard = null;
       saveUi();
       els.decryptOverlay?.classList.add("hidden");
       els.app.classList.add("hidden");
@@ -969,6 +948,7 @@
         ui.viewedClueIndex = 0;
         ui.intermissionForStop = null;
         ui.codeBoxOpen = false;
+        activeStoryCard = null;
         saveUi();
         playSealBreak();
         launchConfetti();
@@ -977,7 +957,7 @@
         saveUi();
         const doneStop = getStop(next.currentChapter);
         if (doneStop && doneStop.isCipherHunt && doneStop.cipherMeta) {
-          if (decryptShownForStop !== doneStop.id) {
+          if (!activeStoryCard && decryptShownForStop !== doneStop.id) {
             decryptShownForStop = doneStop.id;
             playDecryptCinema(doneStop.cipherMeta);
           }
@@ -988,13 +968,15 @@
       } else if (next.unlockedClueIndex > prev.unlockedClueIndex) {
         ui.viewedClueIndex = next.unlockedClueIndex;
         ui.waitingNextClue = null;
+        activeStoryCard = null;
         saveUi();
         SoundFX.clueStep();
       }
-      if (next.scratchUnlocked && !prev.scratchUnlocked) {
-        playSealBreak();
-        launchConfetti();
-        openScratchModal();
+      if (next.scratchUnlocked && !prev.scratchUnlocked && !ui.scratchScratched) {
+        setTimeout(() => {
+          openScratchModal();
+          launchConfetti();
+        }, 620);
       }
       if (next.finaleUnlocked && !prev.finaleUnlocked) {
         playSealBreak();
@@ -1091,7 +1073,6 @@
   els.closeVaultBtn.addEventListener("click", () => els.vaultModal.classList.add("hidden"));
   els.closeFinaleBtn.addEventListener("click", () => els.finaleModal.classList.add("hidden"));
   els.decryptContinueBtn?.addEventListener("click", () => els.decryptOverlay.classList.add("hidden"));
-  els.celebrateBtn.addEventListener("click", launchConfetti);
 
   els.soundBtn.textContent = ui.soundMuted ? "🔇" : "🔊";
   els.soundBtn.classList.toggle("active", !ui.soundMuted);

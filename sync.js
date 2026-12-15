@@ -78,6 +78,7 @@ window.DorsaSync = (function () {
           st.phase = "revealed";
           st.unlockedClueIndex = stop.clues.length - 1;
           fillStopCipherSlots(stop, stop.clues.length - 1);
+          if (stop.hasScratchCard) st.scratchUnlocked = true;
           st.pendingNextClue = null;
           if (st.pendingArrivalChapter === ch) st.pendingArrivalChapter = null;
         } else if (m.type === "unlock_scratch") {

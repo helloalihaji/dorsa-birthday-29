@@ -58,7 +58,9 @@
 
     /* Sub-step Clue Track inside focused stage */
     .substeps { display:flex; flex-direction:column; gap:0.42rem; margin-bottom:1rem; }
-    .substep { display:flex; align-items:center; justify-content:space-between; gap:0.6rem; padding:0.6rem 0.78rem; border-radius:13px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); font-size:0.82rem; }
+    .substep { display:flex; flex-direction:column; gap:0.35rem; padding:0.65rem 0.78rem; border-radius:13px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); font-size:0.82rem; }
+    .substep-row { display:flex; align-items:center; justify-content:space-between; gap:0.6rem; }
+    .gm-note { font-size:0.75rem; line-height:1.65; color:#fde6a8; background:rgba(229,193,120,0.1); border:1px dashed rgba(229,193,120,0.34); border-radius:10px; padding:0.42rem 0.62rem; }
     .substep.open { border-color:rgba(229,193,120,0.45); background:rgba(229,193,120,0.1); color:var(--ivory); }
     .substep.done { opacity:0.52; border-color:rgba(92,224,158,0.3); }
     .substep-tag { font-size:0.72rem; font-weight:800; white-space:nowrap; color:var(--gold-b); }

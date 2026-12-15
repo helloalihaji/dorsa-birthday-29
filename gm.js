@@ -85,10 +85,10 @@
       const stepDone = done || (isLive && idx < openIdx);
       const stepCur = isLive && !done && idx === openIdx;
       const cls = stepDone ? "substep done" : stepCur ? "substep open" : "substep";
-      const ansTag = c.type === "cipher" && c.displayChar ? ` [رمز: ${c.displayChar}]` : "";
       const tag = stepDone ? "✓ باز شد" : stepCur ? "● روی گوشی درسا" : "🔒 قفل";
       const plain = c.text.replace(/\*\*/g, "");
-      return `<div class="${cls}"><span>${c.label}${ansTag}: ${plain}</span><span class="substep-tag">${tag}</span></div>`;
+      const gmGuideHtml = c.gmNote ? `<div class="gm-note">📖 راهنمای علی: ${c.gmNote}</div>` : "";
+      return `<div class="${cls}"><div class="substep-row"><span>${c.label}: ${plain}</span><span class="substep-tag">${tag}</span></div>${gmGuideHtml}</div>`;
     }).join("");
 
     let gmCryptexHtml = "";
@@ -110,11 +110,12 @@
       primaryBtn = `<button class="btn btn-gold" data-act="clue" data-ch="${stop.id}" data-clue="${openIdx + 1}" type="button">🔓 باز کردن دستیِ ${nextStep.label} ←</button>`;
       secondaryBtn = `<button class="btn btn-approve btn-sm" data-act="approve" data-ch="${stop.id}" type="button">✅ تایید مستقیم فصل</button>`;
     } else if ((isClues || isWaitingArr) && !done) {
-      primaryBtn = `<button class="btn btn-approve" data-act="approve" data-ch="${stop.id}" type="button">✅ تایید رسیدن و باز کردن راز فصل ${toFa(stop.id)}!</button>`;
+      const approveLabel = stop.hasScratchCard
+        ? `✅ تایید رسیدن + باز کردن خودکار کارت طلایی! 🎁`
+        : `✅ تایید رسیدن و باز کردن راز فصل ${toFa(stop.id)}!`;
+      primaryBtn = `<button class="btn btn-approve" data-act="approve" data-ch="${stop.id}" type="button">${approveLabel}</button>`;
     } else if (done) {
-      if (stop.hasScratchCard && !derived.scratchUnlocked) {
-        primaryBtn = `<button class="btn btn-berry" data-act="scratch" type="button">🎁 باز کردن کارت طلایی خرید آزاد درسا!</button>`;
-      } else if (stop.isFinale && !derived.finaleUnlocked) {
+      if (stop.isFinale && !derived.finaleUnlocked) {
         primaryBtn = `<button class="btn btn-berry" data-act="finale" type="button">❤️ باز کردن نامه ۲۹ سالگی و شمع!</button>`;
       } else if (stop.id < STOPS.length) {
         const nxt = STOPS.find((x) => x.id === stop.id + 1);

@@ -1669,6 +1669,47 @@ body {
   color: var(--ivory-muted);
 }
 
+/* Story Discovery Card after solving each City Cipher key */
+.story-reveal-box {
+  width: 100%;
+  max-width: 356px;
+  margin: 0.25rem auto 1.25rem;
+  padding: 1.2rem 1.15rem;
+  border-radius: 22px;
+  border: 1px solid rgba(247, 225, 173, 0.36);
+  background: linear-gradient(165deg, rgba(19, 44, 34, 0.88), rgba(9, 22, 17, 0.94));
+  box-shadow: inset 0 1px 0 rgba(255, 248, 224, 0.16), 0 16px 38px rgba(0, 0, 0, 0.45);
+  text-align: center;
+  animation: cardIn 320ms var(--ease-out);
+}
+.story-reveal-ico { font-size: 2.35rem; line-height: 1; margin-bottom: 0.45rem; }
+.story-reveal-badge {
+  display: inline-block;
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #a8f0ca;
+  background: rgba(47, 163, 107, 0.18);
+  border: 1px solid rgba(92, 224, 158, 0.42);
+  border-radius: 999px;
+  padding: 0.2rem 0.75rem;
+  margin-bottom: 0.65rem;
+}
+.story-reveal-title {
+  margin: 0 0 0.55rem;
+  font-size: 1.18rem;
+  font-weight: 900;
+  color: var(--gold-bright);
+  line-height: 1.45;
+}
+.story-reveal-text {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.9;
+  color: #e6dfd0;
+  text-align: right;
+}
+.story-reveal-text strong { color: var(--gold-bright); }
+
 @media (prefers-reduced-motion: reduce) {
   .radar-pulse, .riddle-opt.wrong, .candle-flame, .intermission-glow, .cryptex-slot.target, .cryptex-slot.filled { animation: none !important; }
   .seal-half, .seal-emblem { transition-duration: 140ms !important; }
