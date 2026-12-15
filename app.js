@@ -211,7 +211,7 @@
     els.decryptContinueBtn.classList.add("hidden");
     els.decryptOverlay.classList.remove("hidden");
 
-    const target = meta.decodedHeadline || "K-BEAUTY · PAVILION 69";
+    const target = meta.decodedHeadline || "FLOOR -1 · DOOR 69";
     const glyphs = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789✦★";
     let step = 0;
     const totalSteps = 22;
@@ -349,8 +349,8 @@
       return false;
     }
     if (derived.phase === "revealed") {
-      if (stop.id === 3 && !derived.scratchUnlocked && code === SPECIAL.scratch) { applyOfflineOverride({ sender: "gm", type: "unlock_scratch" }); return true; }
-      if ((stop.id === 5 || stop.id === 6) && !derived.finaleUnlocked && code === SPECIAL.finale) { applyOfflineOverride({ sender: "gm", type: "unlock_finale" }); return true; }
+      if (stop.hasScratchCard && !derived.scratchUnlocked && code === SPECIAL.scratch) { applyOfflineOverride({ sender: "gm", type: "unlock_scratch" }); return true; }
+      if (stop.isFinale && !derived.finaleUnlocked && code === SPECIAL.finale) { applyOfflineOverride({ sender: "gm", type: "unlock_finale" }); return true; }
       const next = getStop(stop.id + 1);
       if (next && code === next.startCode) { applyOfflineOverride({ sender: "gm", type: "start_chapter", chapter: next.id, clueMode: "all" }); return true; }
     }
@@ -393,10 +393,8 @@
   const MYSTERY_WAIT_COPY = {
     1: { icon: "🥐", title: "عطرِ پاریس وسطِ برف...", sub: "مهرِ پاکتِ اول در حال شکستنه ✨" },
     2: { icon: "🔓", title: "رمزِ شهر در حال رمزگشاییه...", sub: "قفلِ مخفی تا لحظاتی دیگه باز میشه ✨" },
-    3: { icon: "🗝️", title: "درِ شماره‌ی ۶۹ شناسایی شد...", sub: "گنجِ زیباییِ ۲۹ سالگی در حال باز شدنه ✨" },
-    4: { icon: "🎨", title: "۱٬۶۲۰ کاشیِ رنگی درخشید...", sub: "دروازه‌ی شبِ رویایی داره باز میشه ✨" },
-    5: { icon: "🍷", title: "شمع‌های پلاک ۱۳ روشن شدن...", sub: "میزِ ۲۹ سالگیت تا لحظاتی دیگه رو میشه 🕯️" },
-    6: { icon: "🎷", title: "ضربانِ آخرین رازِ امشب...", sub: "آماده‌ای برای قشنگ‌ترین لحظه‌ی ۲۹ سالگی؟ ❤️" },
+    3: { icon: "🗝️", title: "درِ شماره‌ی ۶۹ شناسایی شد...", sub: "رازِ پشتِ درِ مخفی در حال باز شدنه ✨" },
+    4: { icon: "🕯️", title: "شمع‌های عمارتِ پلاک ۱۳ روشن شدن...", sub: "آماده‌ای برای قشنگ‌ترین لحظه‌ی ۲۹ سالگی؟ ❤️" },
   };
 
   function renderHud() {
@@ -762,7 +760,7 @@
     if (stop.hasScratchCard && derived.scratchUnlocked) {
       specialGateHtml = `<button class="btn-berry" id="open-scratch-btn" type="button">${ui.scratchScratched ? "🎁 مشاهده دوباره کارت طلایی درسا" : "✨ خراشیدن کارت طلایی هدیه!"}</button>`;
     }
-    if ((stop.isFinale || stop.id === 5) && derived.finaleUnlocked) {
+    if (stop.isFinale && derived.finaleUnlocked) {
       specialGateHtml = `<button class="btn-gold" id="open-finale-btn" type="button">❤️ باز کردن نامه‌ی عاشقانه و شمع ۲۹ سالگی!</button>`;
     }
 

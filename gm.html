@@ -29,8 +29,8 @@
 
     .main-view { flex:1; padding:0 1rem 1rem; overflow-y:auto; overscroll-behavior:contain; }
 
-    /* Horizontal 5-Step Stage Stepper */
-    .stepper { display:grid; grid-template-columns:repeat(5,1fr); gap:0.4rem; margin-bottom:0.9rem; }
+    /* Horizontal 4-Step Stage Stepper */
+    .stepper { display:grid; grid-template-columns:repeat(4,1fr); gap:0.45rem; margin-bottom:0.9rem; }
     .step-node {
       min-height:52px; border-radius:14px; border:1px solid rgba(255,255,255,0.12);
       background:rgba(16,37,29,0.75); color:var(--muted);
@@ -117,7 +117,7 @@
   <main class="main-view">
     <!-- TAB 1: Stages Stepper + Single Stage View -->
     <section id="tab-stages">
-      <div id="gm-stepper" class="stepper" role="tablist" aria-label="مراحل ۵گانه"></div>
+      <div id="gm-stepper" class="stepper" role="tablist" aria-label="مراحل ۴گانه"></div>
       <div id="stage-focus"></div>
       <div id="gm-toast" class="toast"></div>
     </section>
