@@ -1727,15 +1727,17 @@ body {
 
 html, body { background: #314e68; color: #2b180c; }
 
-#webgl-bg {
+#webgl-bg, #rough-map-canvas, #santa-anim-canvas {
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: 0;
   pointer-events: none;
   display: block;
 }
+#webgl-bg { z-index: 0; }
+#rough-map-canvas { z-index: 1; }
+#santa-anim-canvas { z-index: 2; }
 
 /* Vintage Hand-Inked Storybook Double-Border Frame */
 .map-frame-overlay {

@@ -1106,6 +1106,7 @@
   els.soundBtn.classList.toggle("active", !ui.soundMuted);
   syncTopCompassBtn();
   window.DorsaWebGL?.initMapShader(document.getElementById("webgl-bg"));
+  window.DorsaMapArt?.init(document.getElementById("rough-map-canvas"), document.getElementById("santa-anim-canvas"));
   startSnow();
   engine.start();
 })();
