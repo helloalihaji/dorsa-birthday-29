@@ -2397,6 +2397,73 @@ body::before { opacity: 0 !important; }
   color: #961e22;
 }
 
+/* Vintage Ticking Brass Pocket Watch Intermission */
+.vintage-watch-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 1.15rem;
+}
+.watch-crown {
+  width: 24px;
+  height: 14px;
+  margin-bottom: -4px;
+  border-radius: 999px 999px 4px 4px;
+  border: 3px solid #c58c36;
+  border-bottom: none;
+  box-shadow: inset 0 1px 0 #fff0c2, 0 3px 8px rgba(42, 22, 6, 0.3);
+}
+.vintage-watch-svg {
+  width: 132px;
+  height: 132px;
+  filter: drop-shadow(0 14px 26px rgba(34, 20, 8, 0.34));
+}
+.watch-hand-sec {
+  transform-origin: 70px 70px;
+  animation: watchTickSec 60s steps(60, end) infinite;
+}
+.watch-hand-min {
+  transform-origin: 70px 70px;
+  animation: watchSpin 120s linear infinite;
+}
+.watch-hand-hour {
+  transform-origin: 70px 70px;
+  animation: watchSpin 720s linear infinite;
+}
+@keyframes watchTickSec {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes watchSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.tick-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+  padding: 0.52rem 1.05rem;
+  border-radius: 999px;
+  background: linear-gradient(155deg, rgba(251, 242, 220, 0.94), rgba(235, 212, 168, 0.94));
+  border: 1.4px dashed #8c2325;
+  color: #5a3419;
+  font-size: 0.84rem;
+  font-weight: 800;
+  box-shadow: 0 6px 16px rgba(34, 20, 8, 0.16);
+}
+.tick-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #b72a2c;
+  animation: tickBeat 1s ease-in-out infinite;
+}
+@keyframes tickBeat {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.42); opacity: 0.45; }
+}
+
 .whisper-from { color: #ffe39e; }
 
 @media (prefers-reduced-motion: reduce) {
